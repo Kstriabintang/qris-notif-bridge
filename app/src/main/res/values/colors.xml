@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand">#6B2FA3</color>
+    <color name="brand_dark">#1B0F21</color>
+    <color name="gold">#E9B444</color>
+    <color name="ok">#2E9D52</color>
+    <color name="bad">#C0392B</color>
+</resources>

@@ -1,0 +1,70 @@
+package id.varostore.notifbridge
+
+import android.app.Notification
+import android.os.Bundle
+import android.service.notification.NotificationListenerService
+import android.service.notification.StatusBarNotification
+import java.util.concurrent.Executors
+
+/** Menangkap notifikasi aplikasi pembayaran lalu meneruskannya ke server. */
+class NotifListener : NotificationListenerService() {
+
+    private val worker = Executors.newSingleThreadExecutor()
+    private val seen = HashMap<Int, Long>()   // hash(key+text) -> waktu terakhir
+
+    override fun onListenerConnected() {
+        connected = true
+    }
+
+    override fun onListenerDisconnected() {
+        connected = false
+    }
+
+    override fun onNotificationPosted(sbn: StatusBarNotification) {
+        val prefs = Prefs(this)
+        if (!prefs.enabled) return
+        val pkg = sbn.packageName ?: return
+        if (pkg == packageName || pkg !in prefs.packages) return
+        val n = sbn.notification ?: return
+        if (sbn.isOngoing || n.flags and Notification.FLAG_ONGOING_EVENT != 0) return
+
+        val ex = n.extras ?: Bundle.EMPTY
+        val title = ex.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim().orEmpty()
+        // DANA sering menaruh pesan di BIG_TEXT dengan TEXT kosong -> gabungkan semua
+        val text = listOf(Notification.EXTRA_TEXT, Notification.EXTRA_BIG_TEXT, Notification.EXTRA_SUB_TEXT)
+            .mapNotNull { ex.getCharSequence(it)?.toString()?.trim() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+            .joinToString(" ")
+        if (text.isEmpty()) return
+
+        if (isDuplicate(sbn.key + "|" + text)) return
+
+        worker.execute {
+            val p = Store.enqueue(this, title, text, pkg)
+            Store.upsertLog(this, LogEntry(p.id, p.ts, pkg, text.take(120), Store.QUEUED, "mengirim…"))
+            Sender.flush(this)
+        }
+    }
+
+    /** Abaikan notifikasi yang sama (key + teks) dalam 60 detik. */
+    @Synchronized
+    private fun isDuplicate(id: String): Boolean {
+        val now = System.currentTimeMillis()
+        seen.entries.removeAll { now - it.value > DEDUP_MS }
+        val h = id.hashCode()
+        if (seen.containsKey(h)) return true
+        seen[h] = now
+        return false
+    }
+
+    override fun onDestroy() {
+        worker.shutdown()
+        super.onDestroy()
+    }
+
+    companion object {
+        private const val DEDUP_MS = 60_000L
+        @Volatile var connected = false
+    }
+}

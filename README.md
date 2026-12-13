@@ -47,6 +47,7 @@ a6dccdcbe93cfebbc6c85642b34a44b38861495e143efe33b2fada118c3819c3
 ## Sambungkan
 
 1. Minta kode sambung:
+   - di aplikasi tekan **Minta kode di @varopay_bot** (bot langsung mengirim kode), atau
    - Telegram **@varopay_bot** → `/sambung`, atau
    - Dashboard → **HP Pendamping** → **Buat kode sambung**.
 2. Di aplikasi, ketik kodenya (contoh `ABCD-EFGH`) → **Sambungkan**.
@@ -57,10 +58,14 @@ a6dccdcbe93cfebbc6c85642b34a44b38861495e143efe33b2fada118c3819c3
 
 | Menu | Isi |
 |---|---|
-| **Beranda** | Status layanan (Aktif / Mati) dan tombol Mulai/Berhenti, uang masuk hari ini, tagihan yang menunggu bayar, detak terakhir, antrean, 5 pembayaran terbaru. Bila ada pengaturan HP yang belum beres, muncul tombol **Perbaiki**. |
-| **Transaksi** | **Uang masuk** dan **Tagihan** dari server, untuk **Hari ini / 7 hari / 30 hari**: nominal, aplikasi pembayar, jam, status (Lunas, Tanpa tagihan, Menunggu, Kedaluwarsa, Batal), dan kode tagihan. |
-| **Notifikasi** | 50 notifikasi pembayaran terakhir yang ditangkap HP ini dan status kirimnya: **terkirim**, **antre**, **gagal**. |
-| **Setelan** | Kesiapan HP, kabar uang masuk, aplikasi dipantau, tes sambungan, pembaruan, data perangkat, dan Putuskan HP ini. |
+| **Beranda** | Satu tombol besar **AKTIF / MATI** (ketuk untuk mulai, ketuk dua kali untuk berhenti), uang masuk hari ini, 5 transaksi terbaru. Bila ada yang perlu diizinkan, muncul **satu** tombol untuk membereskannya. |
+| **Transaksi** | Uang masuk / Tagihan, Hari ini / 7 hari / 30 hari. Ketuk baris untuk melihat kode dan keterangan. |
+| **Notifikasi** | Notifikasi pembayaran yang ditangkap HP ini: terkirim, antre, atau gagal. |
+| **Setelan** | Daftar singkat dengan nilai di kanan: akses, baterai, suara, aplikasi dipantau, tes, versi, putuskan HP. |
+
+Suara ketuk halus dan getar ringan menyertai setiap ketukan (dibuat oleh aplikasi sendiri,
+tanpa file suara dari luar). Diam saat HP dalam mode senyap/getar, dan bisa dimatikan di
+Setelan → **Suara ketuk**.
 
 ## Pembaruan otomatis
 

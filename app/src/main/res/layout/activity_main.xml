@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Satu layar, empat menu (Beranda, Transaksi, Notifikasi, Setelan) dengan menu bawah.
-  Belum tersambung: layar "Sambungkan HP" saja.
-  Lembar "Pembaruan" muncul di atas semuanya bila ada versi baru.
+  Satu layar, empat menu bawah: Beranda, Transaksi, Notifikasi, Setelan.
+  Prinsip: satu hal penting per layar, teks sesedikit mungkin, detail muncul saat diketuk.
 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -21,147 +20,102 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
             android:orientation="vertical"
-            android:paddingHorizontal="18dp"
-            android:paddingTop="22dp"
+            android:paddingHorizontal="22dp"
+            android:paddingTop="56dp"
             android:paddingBottom="28dp">
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+            <FrameLayout
+                android:layout_width="64dp"
+                android:layout_height="64dp"
+                android:background="@drawable/bg_logo">
 
-                <FrameLayout
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:background="@drawable/bg_logo">
-
-                    <ImageView
-                        android:layout_width="22dp"
-                        android:layout_height="22dp"
-                        android:layout_gravity="center"
-                        android:contentDescription="@null"
-                        android:src="@drawable/ic_stat" />
-                </FrameLayout>
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        style="@style/T.H2"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="VaroPay" />
-
-                    <TextView
-                        android:id="@+id/txtPairVersion"
-                        style="@style/T.Small"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="QRIS Notif" />
-                </LinearLayout>
-            </LinearLayout>
-
-            <LinearLayout
-                style="@style/Card"
-                android:layout_marginTop="22dp">
-
-                <TextView
-                    style="@style/T.Cap"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Sambungkan HP" />
-
-                <TextView
-                    style="@style/T.H1"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="Masukkan kode sambung" />
-
-                <TextView
-                    android:id="@+id/txtPairNote"
-                    style="@style/T.Body"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp" />
-
-                <com.google.android.material.textfield.TextInputLayout
-                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:hint="Kode, contoh ABCD-EFGH"
-                    app:boxCornerRadiusBottomEnd="12dp"
-                    app:boxCornerRadiusBottomStart="12dp"
-                    app:boxCornerRadiusTopEnd="12dp"
-                    app:boxCornerRadiusTopStart="12dp">
-
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/inpCode"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="monospace"
-                        android:imeOptions="actionDone"
-                        android:importantForAutofill="no"
-                        android:inputType="textCapCharacters|textNoSuggestions|textVisiblePassword"
-                        android:letterSpacing="0.15"
-                        android:maxLength="9"
-                        android:singleLine="true"
-                        android:textSize="20sp"
-                        android:textStyle="bold" />
-                </com.google.android.material.textfield.TextInputLayout>
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnPair"
-                    style="@style/Btn.Pri"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:text="Sambungkan" />
-
-                <TextView
-                    android:id="@+id/txtPairResult"
-                    style="@style/T.Body"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:gravity="center"
-                    android:visibility="gone" />
-            </LinearLayout>
-
-            <LinearLayout style="@style/Card">
-
-                <TextView
-                    style="@style/T.Cap"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Cara mendapatkan kode" />
-
-                <TextView
-                    style="@style/T.Body"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:text="1. Buka @varopay_bot di Telegram, ketik /sambung\n2. Atau buka Dashboard → HP Pendamping → Buat kode sambung\n3. Ketik kode 8 huruf itu di atas, tekan Sambungkan" />
-            </LinearLayout>
+                <ImageView
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:layout_gravity="center"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_stat" />
+            </FrameLayout>
 
             <TextView
-                style="@style/T.Small"
-                android:layout_width="match_parent"
+                style="@style/T.H1"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="18dp"
+                android:text="Sambungkan HP" />
+
+            <TextView
+                android:id="@+id/txtPairNote"
+                style="@style/T.Body"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
                 android:gravity="center"
-                android:text="Koneksi terenkripsi HTTPS · token tersimpan terenkripsi di HP ini" />
+                android:text="Ketik kode dari @varopay_bot" />
+
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="26dp"
+                android:hint="ABCD-EFGH"
+                app:boxCornerRadiusBottomEnd="14dp"
+                app:boxCornerRadiusBottomStart="14dp"
+                app:boxCornerRadiusTopEnd="14dp"
+                app:boxCornerRadiusTopStart="14dp">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/inpCode"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="monospace"
+                    android:gravity="center"
+                    android:imeOptions="actionDone"
+                    android:importantForAutofill="no"
+                    android:inputType="textCapCharacters|textNoSuggestions|textVisiblePassword"
+                    android:letterSpacing="0.2"
+                    android:maxLength="9"
+                    android:singleLine="true"
+                    android:textSize="22sp" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnPair"
+                style="@style/Btn.Pri"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="Sambungkan" />
+
+            <TextView
+                android:id="@+id/txtPairResult"
+                style="@style/T.Body"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:gravity="center"
+                android:visibility="gone" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnOpenBot"
+                style="@style/Btn.Ghost"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="Minta kode di @varopay_bot" />
+
+            <TextView
+                android:id="@+id/txtPairVersion"
+                style="@style/T.Small"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="28dp" />
         </LinearLayout>
     </ScrollView>
 
-    <!-- ═══════════════ Tersambung: menu ═══════════════ -->
+    <!-- ═══════════════ Tersambung ═══════════════ -->
     <LinearLayout
         android:id="@+id/screenMain"
         android:layout_width="match_parent"
@@ -200,7 +154,6 @@
                 android:orientation="vertical">
 
                 <TextView
-                    android:id="@+id/txtTopTitle"
                     style="@style/T.H2"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -237,15 +190,11 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="7dp"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
+                    android:textSize="12sp" />
             </LinearLayout>
         </LinearLayout>
 
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:background="@color/border" />
+        <View style="@style/Line" />
 
         <FrameLayout
             android:layout_width="match_parent"
@@ -263,16 +212,122 @@
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
                     android:paddingHorizontal="16dp"
-                    android:paddingTop="4dp"
                     android:paddingBottom="24dp">
 
-                    <!-- pembaruan tersedia -->
+                    <!-- versi baru -->
                     <LinearLayout
                         android:id="@+id/bannerUpdate"
-                        style="@style/Card"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:background="@drawable/bg_tile"
                         android:gravity="center_vertical"
                         android:orientation="horizontal"
+                        android:paddingStart="14dp"
+                        android:paddingEnd="6dp"
                         android:visibility="gone">
+
+                        <TextView
+                            android:id="@+id/txtBannerTitle"
+                            style="@style/T"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:textSize="13sp" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnBannerUpdate"
+                            style="@style/Btn.Ghost"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Perbarui"
+                            android:textColor="@color/accent" />
+                    </LinearLayout>
+
+                    <!-- tombol utama -->
+                    <FrameLayout
+                        android:layout_width="176dp"
+                        android:layout_height="176dp"
+                        android:layout_gravity="center_horizontal"
+                        android:layout_marginTop="22dp">
+
+                        <View
+                            android:id="@+id/heroGlow"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:alpha="0"
+                            android:background="@drawable/hero_glow" />
+
+                        <FrameLayout
+                            android:id="@+id/heroBtn"
+                            android:layout_width="140dp"
+                            android:layout_height="140dp"
+                            android:layout_gravity="center"
+                            android:background="@drawable/hero_ring"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:foreground="?attr/selectableItemBackgroundBorderless">
+
+                            <LinearLayout
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_gravity="center"
+                                android:gravity="center_horizontal"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:id="@+id/txtHero"
+                                    style="@style/T"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:letterSpacing="0.1"
+                                    android:text="MATI"
+                                    android:textSize="24sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:id="@+id/txtHeroSub"
+                                    style="@style/T.Small"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:textSize="11sp" />
+                            </LinearLayout>
+                        </FrameLayout>
+                    </FrameLayout>
+
+                    <TextView
+                        android:id="@+id/txtCaption"
+                        style="@style/T.Body"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:gravity="center" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnFix"
+                        style="@style/Btn.Pri"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/txtQueueWarn"
+                        style="@style/T.Small"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:gravity="center"
+                        android:textColor="@color/warn"
+                        android:visibility="gone" />
+
+                    <!-- hari ini -->
+                    <LinearLayout
+                        style="@style/Card"
+                        android:layout_marginTop="22dp"
+                        android:gravity="bottom"
+                        android:orientation="horizontal">
 
                         <LinearLayout
                             android:layout_width="0dp"
@@ -281,222 +336,60 @@
                             android:orientation="vertical">
 
                             <TextView
-                                android:id="@+id/txtBannerTitle"
-                                style="@style/T.H2"
+                                style="@style/T.Cap"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Versi baru tersedia" />
+                                android:text="Hari ini" />
 
                             <TextView
-                                android:id="@+id/txtBannerSub"
+                                android:id="@+id/txtToday"
+                                style="@style/T"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:text="Rp 0"
+                                android:textSize="28sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:gravity="end"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/txtTodayCount"
+                                style="@style/T"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="0"
+                                android:textSize="18sp"
+                                android:textStyle="bold" />
+
+                            <TextView
                                 style="@style/T.Small"
                                 android:layout_width="wrap_content"
-                                android:layout_height="wrap_content" />
-                        </LinearLayout>
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnBannerUpdate"
-                            style="@style/Btn.Small"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="10dp"
-                            android:text="Perbarui" />
-                    </LinearLayout>
-
-                    <!-- status -->
-                    <LinearLayout style="@style/Card">
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
-
-                            <View
-                                android:id="@+id/dotStatus"
-                                android:layout_width="12dp"
-                                android:layout_height="12dp"
-                                android:background="@drawable/dot" />
-
-                            <TextView
-                                android:id="@+id/txtStatus"
-                                style="@style/T.H1"
-                                android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="10dp"
-                                android:layout_weight="1"
-                                android:text="Tidak aktif" />
-
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/btnStart"
-                                style="@style/Btn.Small"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Mulai" />
-                        </LinearLayout>
-
-                        <TextView
-                            android:id="@+id/txtStatusSub"
-                            style="@style/T.Body"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="6dp" />
-
-                        <LinearLayout
-                            android:id="@+id/rowIssues"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="12dp"
-                            android:background="@drawable/bg_tile"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal"
-                            android:paddingStart="12dp"
-                            android:paddingTop="8dp"
-                            android:paddingEnd="8dp"
-                            android:paddingBottom="8dp"
-                            android:visibility="gone">
-
-                            <View
-                                android:id="@+id/dotIssues"
-                                android:layout_width="8dp"
-                                android:layout_height="8dp"
-                                android:background="@drawable/dot" />
-
-                            <TextView
-                                android:id="@+id/txtIssues"
-                                style="@style/T"
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="10dp"
-                                android:layout_weight="1"
-                                android:textSize="13sp" />
-
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/btnFix"
-                                style="@style/Btn.Ghost"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:minHeight="36dp"
-                                android:text="Perbaiki" />
+                                android:text="transaksi" />
                         </LinearLayout>
                     </LinearLayout>
 
-                    <!-- hari ini -->
-                    <LinearLayout style="@style/Card">
-
-                        <TextView
-                            style="@style/T.Cap"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Uang masuk hari ini" />
-
-                        <TextView
-                            android:id="@+id/txtToday"
-                            style="@style/T.H1"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:text="Rp 0"
-                            android:textSize="30sp" />
-
-                        <TextView
-                            android:id="@+id/txtTodaySub"
-                            style="@style/T.Small"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Belum ada pembayaran" />
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="14dp"
-                            android:orientation="horizontal">
-
-                            <LinearLayout
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_marginEnd="4dp"
-                                android:layout_weight="1"
-                                android:background="@drawable/bg_tile"
-                                android:orientation="vertical"
-                                android:padding="10dp">
-
-                                <TextView
-                                    style="@style/T.Small"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="Menunggu" />
-
-                                <TextView
-                                    android:id="@+id/txtPending"
-                                    style="@style/T.H2"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="2dp"
-                                    android:ellipsize="end"
-                                    android:singleLine="true"
-                                    android:text="0" />
-                            </LinearLayout>
-
-                            <LinearLayout
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_marginHorizontal="4dp"
-                                android:layout_weight="1"
-                                android:background="@drawable/bg_tile"
-                                android:orientation="vertical"
-                                android:padding="10dp">
-
-                                <TextView
-                                    style="@style/T.Small"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="Detak" />
-
-                                <TextView
-                                    android:id="@+id/txtBeat"
-                                    style="@style/T.H2"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="2dp"
-                                    android:ellipsize="end"
-                                    android:singleLine="true"
-                                    android:text="-" />
-                            </LinearLayout>
-
-                            <LinearLayout
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="4dp"
-                                android:layout_weight="1"
-                                android:background="@drawable/bg_tile"
-                                android:orientation="vertical"
-                                android:padding="10dp">
-
-                                <TextView
-                                    style="@style/T.Small"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="Antrean" />
-
-                                <TextView
-                                    android:id="@+id/txtQueue"
-                                    style="@style/T.H2"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="2dp"
-                                    android:ellipsize="end"
-                                    android:singleLine="true"
-                                    android:text="0" />
-                            </LinearLayout>
-                        </LinearLayout>
-                    </LinearLayout>
+                    <TextView
+                        android:id="@+id/txtPendingLine"
+                        style="@style/T.Small"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="4dp"
+                        android:layout_marginTop="8dp"
+                        android:textColor="@color/warn"
+                        android:visibility="gone" />
 
                     <!-- terbaru -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="18dp"
+                        android:layout_marginTop="14dp"
                         android:gravity="center_vertical"
                         android:orientation="horizontal">
 
@@ -504,8 +397,9 @@
                             style="@style/T.Cap"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
+                            android:layout_marginStart="4dp"
                             android:layout_weight="1"
-                            android:text="Pembayaran terbaru" />
+                            android:text="Terbaru" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnSeeAll"
@@ -513,7 +407,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:minHeight="36dp"
-                            android:text="Lihat semua" />
+                            android:text="Semua" />
                     </LinearLayout>
 
                     <LinearLayout
@@ -527,10 +421,10 @@
                         style="@style/T.Body"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:background="@drawable/bg_card"
+                        android:layout_marginTop="4dp"
                         android:gravity="center"
-                        android:padding="20dp"
-                        android:text="Belum ada pembayaran dalam 7 hari terakhir."
+                        android:padding="18dp"
+                        android:text="Belum ada transaksi"
                         android:visibility="gone" />
 
                     <TextView
@@ -538,8 +432,10 @@
                         style="@style/T.Small"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:gravity="center" />
+                        android:layout_marginTop="10dp"
+                        android:gravity="center"
+                        android:textColor="@color/warn"
+                        android:visibility="gone" />
                 </LinearLayout>
             </ScrollView>
 
@@ -557,35 +453,12 @@
                     android:orientation="vertical"
                     android:paddingHorizontal="16dp"
                     android:paddingTop="14dp"
-                    android:paddingBottom="6dp">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            style="@style/T.H1"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="Transaksi" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnRefresh"
-                            style="@style/Btn.Ghost"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:minHeight="36dp"
-                            android:text="Muat ulang" />
-                    </LinearLayout>
+                    android:paddingBottom="4dp">
 
                     <com.google.android.material.button.MaterialButtonToggleGroup
                         android:id="@+id/grpMode"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
                         app:checkedButton="@id/btnModePay"
                         app:selectionRequired="true"
                         app:singleSelection="true">
@@ -641,14 +514,30 @@
                             android:text="30 hari" />
                     </com.google.android.material.button.MaterialButtonToggleGroup>
 
-                    <TextView
-                        android:id="@+id/txtTxSummary"
-                        style="@style/T"
+                    <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
+                        android:layout_marginStart="4dp"
+                        android:layout_marginTop="16dp"
+                        android:gravity="bottom"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/txtTxTotal"
+                            style="@style/T"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:textSize="22sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/txtTxCount"
+                            style="@style/T.Small"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="3dp" />
+                    </LinearLayout>
                 </LinearLayout>
 
                 <ScrollView
@@ -674,10 +563,8 @@
                             style="@style/T.Body"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:background="@drawable/bg_card"
+                            android:layout_marginTop="24dp"
                             android:gravity="center"
-                            android:padding="24dp"
                             android:visibility="gone" />
                     </LinearLayout>
                 </ScrollView>
@@ -694,39 +581,33 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:paddingHorizontal="16dp"
-                    android:paddingTop="14dp"
-                    android:paddingBottom="6dp">
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="20dp"
+                    android:paddingTop="8dp"
+                    android:paddingEnd="8dp">
 
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            style="@style/T.H1"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="Notifikasi" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnClearLog"
-                            style="@style/Btn.Ghost"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:minHeight="36dp"
-                            android:text="Kosongkan" />
-                    </LinearLayout>
+                    <View
+                        android:id="@+id/dotLog"
+                        android:layout_width="8dp"
+                        android:layout_height="8dp"
+                        android:background="@drawable/dot" />
 
                     <TextView
                         android:id="@+id/txtLogInfo"
-                        style="@style/T.Body"
-                        android:layout_width="match_parent"
+                        style="@style/T"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp" />
+                        android:layout_marginStart="10dp"
+                        android:layout_weight="1"
+                        android:textSize="13sp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnClearLog"
+                        style="@style/Btn.Ghost"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Hapus" />
                 </LinearLayout>
 
                 <ScrollView
@@ -752,11 +633,9 @@
                             style="@style/T.Body"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:background="@drawable/bg_card"
+                            android:layout_marginTop="24dp"
                             android:gravity="center"
-                            android:padding="24dp"
-                            android:text="Belum ada notifikasi pembayaran yang tertangkap."
+                            android:text="Belum ada notifikasi pembayaran"
                             android:visibility="gone" />
                     </LinearLayout>
                 </ScrollView>
@@ -774,191 +653,74 @@
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
                     android:paddingHorizontal="16dp"
-                    android:paddingTop="14dp"
-                    android:paddingBottom="24dp">
+                    android:paddingBottom="28dp">
 
+                    <!-- HP -->
                     <TextView
-                        style="@style/T.H1"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Setelan" />
+                        style="@style/GroupCap"
+                        android:text="HP" />
 
-                    <!-- Kesiapan HP -->
-                    <LinearLayout style="@style/Card">
-
-                        <TextView
-                            style="@style/T.Cap"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Kesiapan HP" />
-
-                        <TextView
-                            style="@style/T.Body"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:text="Semua titik hijau = pembayaran terbaca tanpa telat." />
+                    <LinearLayout style="@style/Group">
 
                         <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="14dp"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
+                            android:id="@+id/rowAccess"
+                            style="@style/Row">
 
-                            <View
-                                android:id="@+id/dotAccess"
-                                android:layout_width="10dp"
-                                android:layout_height="10dp"
-                                android:background="@drawable/dot" />
+                            <TextView
+                                style="@style/RowTitle"
+                                android:text="Akses notifikasi" />
 
-                            <LinearLayout
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="12dp"
-                                android:layout_weight="1"
-                                android:orientation="vertical">
-
-                                <TextView
-                                    style="@style/T"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="Akses notifikasi"
-                                    android:textStyle="bold" />
-
-                                <TextView
-                                    android:id="@+id/txtAccess"
-                                    style="@style/T.Small"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content" />
-                            </LinearLayout>
-
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/btnAccess"
-                                style="@style/Btn.Small"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Atur" />
+                            <TextView
+                                android:id="@+id/txtAccessVal"
+                                style="@style/RowVal" />
                         </LinearLayout>
+
+                        <View style="@style/Line" />
 
                         <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="12dp"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
+                            android:id="@+id/rowBattery"
+                            style="@style/Row">
 
-                            <View
-                                android:id="@+id/dotBattery"
-                                android:layout_width="10dp"
-                                android:layout_height="10dp"
-                                android:background="@drawable/dot" />
+                            <TextView
+                                style="@style/RowTitle"
+                                android:text="Optimasi baterai" />
 
-                            <LinearLayout
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="12dp"
-                                android:layout_weight="1"
-                                android:orientation="vertical">
-
-                                <TextView
-                                    style="@style/T"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="Optimasi baterai"
-                                    android:textStyle="bold" />
-
-                                <TextView
-                                    android:id="@+id/txtBattery"
-                                    style="@style/T.Small"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content" />
-                            </LinearLayout>
-
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/btnBattery"
-                                style="@style/Btn.Small"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Atur" />
+                            <TextView
+                                android:id="@+id/txtBatteryVal"
+                                style="@style/RowVal" />
                         </LinearLayout>
+
+                        <View
+                            android:id="@+id/linePost"
+                            style="@style/Line" />
 
                         <LinearLayout
                             android:id="@+id/rowPost"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="12dp"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
+                            style="@style/Row">
 
-                            <View
-                                android:id="@+id/dotPost"
-                                android:layout_width="10dp"
-                                android:layout_height="10dp"
-                                android:background="@drawable/dot" />
+                            <TextView
+                                style="@style/RowTitle"
+                                android:text="Izin notifikasi" />
 
-                            <LinearLayout
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="12dp"
-                                android:layout_weight="1"
-                                android:orientation="vertical">
-
-                                <TextView
-                                    style="@style/T"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="Izin notifikasi"
-                                    android:textStyle="bold" />
-
-                                <TextView
-                                    android:id="@+id/txtPost"
-                                    style="@style/T.Small"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content" />
-                            </LinearLayout>
-
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/btnPost"
-                                style="@style/Btn.Small"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Izinkan" />
+                            <TextView
+                                android:id="@+id/txtPostVal"
+                                style="@style/RowVal" />
                         </LinearLayout>
 
+                        <View style="@style/Line" />
+
                         <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="12dp"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
+                            android:id="@+id/rowTips"
+                            style="@style/Row">
 
-                            <View
-                                android:id="@+id/dotDnd"
-                                android:layout_width="10dp"
-                                android:layout_height="10dp"
-                                android:background="@drawable/dot" />
+                            <TextView
+                                android:id="@+id/txtTipsTitle"
+                                style="@style/RowTitle" />
 
-                            <LinearLayout
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="12dp"
-                                android:layout_weight="1"
-                                android:orientation="vertical">
-
-                                <TextView
-                                    style="@style/T"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="Mode Jangan Ganggu"
-                                    android:textStyle="bold" />
-
-                                <TextView
-                                    android:id="@+id/txtDnd"
-                                    style="@style/T.Small"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content" />
-                            </LinearLayout>
+                            <TextView
+                                android:id="@+id/txtTipsVal"
+                                style="@style/RowVal"
+                                android:text="Lihat" />
                         </LinearLayout>
 
                         <TextView
@@ -966,54 +728,22 @@
                             style="@style/T.Body"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="14dp"
-                            android:background="@drawable/bg_tile"
-                            android:padding="12dp" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnAppSettings"
-                            style="@style/Btn.Sec"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="10dp"
-                            android:text="Buka pengaturan aplikasi" />
+                            android:paddingBottom="14dp"
+                            android:visibility="gone" />
                     </LinearLayout>
 
-                    <!-- Kabar pembayaran -->
-                    <LinearLayout style="@style/Card">
+                    <!-- Suara -->
+                    <TextView
+                        style="@style/GroupCap"
+                        android:text="Suara" />
 
-                        <TextView
-                            style="@style/T.Cap"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Kabar pembayaran" />
+                    <LinearLayout style="@style/Group">
 
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
+                        <LinearLayout style="@style/Row">
 
-                            <LinearLayout
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:orientation="vertical">
-
-                                <TextView
-                                    style="@style/T"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="Kabari saat uang masuk"
-                                    android:textStyle="bold" />
-
-                                <TextView
-                                    style="@style/T.Small"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="Nominal, aplikasi, dan status tagihan" />
-                            </LinearLayout>
+                            <TextView
+                                style="@style/RowTitle"
+                                android:text="Kabar uang masuk" />
 
                             <com.google.android.material.materialswitch.MaterialSwitch
                                 android:id="@+id/swPayAlert"
@@ -1021,72 +751,72 @@
                                 android:layout_height="wrap_content" />
                         </LinearLayout>
 
+                        <View
+                            android:id="@+id/lineBypass"
+                            style="@style/Line" />
+
                         <LinearLayout
                             android:id="@+id/rowBypass"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="12dp"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
+                            style="@style/Row">
 
-                            <View
-                                android:id="@+id/dotBypass"
-                                android:layout_width="10dp"
-                                android:layout_height="10dp"
-                                android:background="@drawable/dot" />
+                            <TextView
+                                style="@style/RowTitle"
+                                android:text="Bunyi saat Jangan Ganggu" />
 
-                            <LinearLayout
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="12dp"
-                                android:layout_weight="1"
-                                android:orientation="vertical">
+                            <TextView
+                                android:id="@+id/txtBypassVal"
+                                style="@style/RowVal" />
+                        </LinearLayout>
 
-                                <TextView
-                                    style="@style/T"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="Bunyi saat Jangan Ganggu"
-                                    android:textStyle="bold" />
+                        <View style="@style/Line" />
 
-                                <TextView
-                                    android:id="@+id/txtBypass"
-                                    style="@style/T.Small"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content" />
-                            </LinearLayout>
+                        <LinearLayout style="@style/Row">
 
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/btnBypass"
-                                style="@style/Btn.Small"
+                            <TextView
+                                style="@style/RowTitle"
+                                android:text="Suara ketuk" />
+
+                            <com.google.android.material.materialswitch.MaterialSwitch
+                                android:id="@+id/swSound"
                                 android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Atur" />
+                                android:layout_height="wrap_content" />
                         </LinearLayout>
                     </LinearLayout>
 
                     <!-- Aplikasi dipantau -->
-                    <LinearLayout style="@style/Card">
+                    <TextView
+                        style="@style/GroupCap"
+                        android:text="Aplikasi dipantau" />
 
-                        <TextView
-                            style="@style/T.Cap"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Aplikasi dipantau" />
+                    <LinearLayout style="@style/Group">
 
                         <LinearLayout
                             android:id="@+id/packagesBox"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="6dp"
-                            android:orientation="vertical" />
+                            android:orientation="vertical"
+                            android:paddingVertical="4dp" />
+
+                        <View style="@style/Line" />
 
                         <LinearLayout
+                            android:id="@+id/rowAddPkg"
+                            style="@style/Row">
+
+                            <TextView
+                                style="@style/RowTitle"
+                                android:text="Tambah aplikasi lain"
+                                android:textColor="@color/text2" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/boxAddPkg"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="6dp"
                             android:gravity="center_vertical"
-                            android:orientation="horizontal">
+                            android:orientation="horizontal"
+                            android:paddingBottom="10dp"
+                            android:visibility="gone">
 
                             <EditText
                                 android:id="@+id/customPkg"
@@ -1094,7 +824,7 @@
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:hint="Paket lain, mis. com.contoh.app"
+                                android:hint="com.contoh.app"
                                 android:importantForAutofill="no"
                                 android:inputType="textNoSuggestions"
                                 android:singleLine="true"
@@ -1111,113 +841,73 @@
                         </LinearLayout>
                     </LinearLayout>
 
-                    <!-- Tes -->
-                    <LinearLayout style="@style/Card">
-
-                        <TextView
-                            style="@style/T.Cap"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Tes sambungan" />
-
-                        <TextView
-                            style="@style/T.Body"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:text="Kirim sinyal uji ke server dan ukur waktunya." />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnTest"
-                            style="@style/Btn.Sec"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="12dp"
-                            android:text="Tes kirim" />
-
-                        <TextView
-                            android:id="@+id/txtTest"
-                            style="@style/T.Body"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:gravity="center"
-                            android:visibility="gone" />
-                    </LinearLayout>
-
-                    <!-- Pembaruan -->
-                    <LinearLayout style="@style/Card">
-
-                        <TextView
-                            style="@style/T.Cap"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Pembaruan aplikasi" />
-
-                        <TextView
-                            android:id="@+id/txtVerNow"
-                            style="@style/T.H2"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="6dp" />
-
-                        <TextView
-                            android:id="@+id/txtVerLatest"
-                            style="@style/T.Small"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnCheckUpdate"
-                            style="@style/Btn.Sec"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="12dp"
-                            android:text="Cek pembaruan" />
-                    </LinearLayout>
-
-                    <!-- Perangkat -->
-                    <LinearLayout style="@style/Card">
-
-                        <TextView
-                            style="@style/T.Cap"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Perangkat" />
-
-                        <TextView
-                            android:id="@+id/txtDevice"
-                            style="@style/T.Body"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="6dp" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnUnpair"
-                            style="@style/Btn.Danger"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="6dp"
-                            android:text="Putuskan HP ini" />
-                    </LinearLayout>
-
+                    <!-- Lainnya -->
                     <TextView
-                        android:id="@+id/txtFooter"
-                        style="@style/T.Small"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="18dp"
-                        android:gravity="center"
-                        android:text="Koneksi terenkripsi HTTPS · token tersimpan terenkripsi di HP ini" />
+                        style="@style/GroupCap"
+                        android:text="Lainnya" />
+
+                    <LinearLayout style="@style/Group">
+
+                        <LinearLayout
+                            android:id="@+id/rowTest"
+                            style="@style/Row">
+
+                            <TextView
+                                style="@style/RowTitle"
+                                android:text="Tes sambungan" />
+
+                            <TextView
+                                android:id="@+id/txtTestVal"
+                                style="@style/RowVal"
+                                android:text="Tes" />
+                        </LinearLayout>
+
+                        <View style="@style/Line" />
+
+                        <LinearLayout
+                            android:id="@+id/rowVersion"
+                            style="@style/Row">
+
+                            <TextView
+                                android:id="@+id/txtVerTitle"
+                                style="@style/RowTitle" />
+
+                            <TextView
+                                android:id="@+id/txtVerVal"
+                                style="@style/RowVal" />
+                        </LinearLayout>
+
+                        <View style="@style/Line" />
+
+                        <LinearLayout style="@style/Row">
+
+                            <TextView
+                                style="@style/RowTitle"
+                                android:text="HP ini" />
+
+                            <TextView
+                                android:id="@+id/txtDeviceVal"
+                                style="@style/RowVal" />
+                        </LinearLayout>
+
+                        <View style="@style/Line" />
+
+                        <LinearLayout
+                            android:id="@+id/rowUnpair"
+                            style="@style/Row">
+
+                            <TextView
+                                android:id="@+id/txtUnpair"
+                                style="@style/RowTitle"
+                                android:text="Putuskan HP ini"
+                                android:textColor="@color/bad" />
+                        </LinearLayout>
+                    </LinearLayout>
                 </LinearLayout>
             </ScrollView>
         </FrameLayout>
 
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:background="@color/border" />
+        <View style="@style/Line" />
 
         <com.google.android.material.bottomnavigation.BottomNavigationView
             android:id="@+id/nav"
@@ -1250,6 +940,7 @@
             android:background="@drawable/bg_sheet"
             android:clickable="true"
             android:focusable="true"
+            android:gravity="center_horizontal"
             android:orientation="vertical"
             android:paddingHorizontal="20dp"
             android:paddingTop="10dp"
@@ -1258,35 +949,28 @@
             <View
                 android:layout_width="36dp"
                 android:layout_height="4dp"
-                android:layout_gravity="center_horizontal"
                 android:background="@drawable/bg_grip" />
-
-            <TextView
-                style="@style/T.Cap"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:text="Pembaruan tersedia" />
 
             <TextView
                 android:id="@+id/txtSheetTitle"
                 style="@style/T.H1"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp" />
+                android:layout_marginTop="20dp" />
 
             <TextView
                 android:id="@+id/txtSheetSub"
                 style="@style/T.Body"
-                android:layout_width="match_parent"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp" />
+                android:layout_marginTop="4dp"
+                android:gravity="center" />
 
             <com.google.android.material.progressindicator.LinearProgressIndicator
                 android:id="@+id/progUpdate"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="18dp"
                 android:max="100"
                 android:visibility="gone"
                 app:indicatorColor="@color/accent"
@@ -1300,6 +984,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
+                android:gravity="center"
                 android:visibility="gone" />
 
             <com.google.android.material.button.MaterialButton
@@ -1307,16 +992,16 @@
                 style="@style/Btn.Pri"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:text="Perbarui sekarang" />
+                android:layout_marginTop="18dp"
+                android:text="Perbarui" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnSheetLater"
                 style="@style/Btn.Ghost"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:text="Nanti saja" />
+                android:layout_marginTop="2dp"
+                android:text="Nanti" />
         </LinearLayout>
     </FrameLayout>
 </FrameLayout>

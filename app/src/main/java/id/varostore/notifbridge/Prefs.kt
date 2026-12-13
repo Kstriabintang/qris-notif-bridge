@@ -70,6 +70,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean(KEY_PAY_ALERT, true)
         set(v) = sp.edit().putBoolean(KEY_PAY_ALERT, v).apply()
 
+    /** Suara ketuk halus di dalam aplikasi. */
+    var sound: Boolean
+        get() = sp.getBoolean(KEY_SOUND, true)
+        set(v) = sp.edit().putBoolean(KEY_SOUND, v).apply()
+
     /** Salinan terakhir data menu Transaksi (JSON dari /notif/feed), supaya layar langsung terisi. */
     var feedCache: String
         get() = sp.getString(KEY_FEED, "").orEmpty()
@@ -127,6 +132,7 @@ class Prefs(context: Context) {
         private const val KEY_RETRY = "retry_level"
         private const val KEY_BEAT = "last_beat"
         private const val KEY_PAY_ALERT = "pay_alert"
+        private const val KEY_SOUND = "sound"
         private const val KEY_FEED = "feed_cache"
         private const val KEY_FEED_DAYS = "feed_days"
         private const val KEY_LATEST_CODE = "latest_code"

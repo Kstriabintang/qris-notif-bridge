@@ -11,7 +11,7 @@ val buildNo = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
 // tidak ditandatangani sehingga tidak bisa dipasang.
 val signStore: String? = System.getenv("SIGNING_STORE_FILE")
     ?.takeIf { it.isNotBlank() && file(it).exists() }
-val signPass: String = System.getenv("SIGNING_STORE_PASSWORD").orEmpty()
+val signPass: String = System.getenv("SIGNING_STORE_PASSWORD").orEmpty().trim()
 
 android {
     namespace = "id.varostore.notifbridge"

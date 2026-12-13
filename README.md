@@ -1,114 +1,115 @@
-# QRIS Notif Bridge
+# QRIS Notif · VaroPay
 
-Aplikasi Android sederhana yang **membaca notifikasi uang masuk** dari DANA, GoPay,
-ShopeePay, dan OVO di HP, lalu **meneruskannya ke server toko** lewat HTTP POST.
-Server mencocokkan nominal dan menandai tagihan QRIS menjadi **LUNAS** secara otomatis.
-
-> Tugasnya hanya satu: **tangkap notifikasi → kirim ke server → selesai.**
+Aplikasi Android pendamping **VaroPay**. Aplikasi ini membaca notifikasi uang masuk dari
+DANA, GoPay, ShopeePay, dan OVO di HP toko, lalu meneruskannya ke server VaroPay lewat
+HTTPS. Server mencocokkan nominal (dengan kode unik) dan menandai tagihan QRIS **lunas**
+dalam hitungan detik, tanpa cek mutasi manual.
 
 | | |
 |---|---|
 | Android | 8.0 (API 26) ke atas |
-| Ukuran | ± 6 MB |
-| Token | diisi di aplikasi, **tidak ada di kode** |
+| Server | `https://qris.ksatriabintangsamudra.com` (dikunci di aplikasi) |
+| Sambungan | kode sambung sekali pakai, token per HP yang bisa dicabut |
+| Kode | terbuka: siapa pun bisa memeriksa bahwa aplikasi hanya mengirim notifikasi pembayaran |
 
 ---
 
-## 1. Download APK
+## Keamanan
 
-1. Buka tab **[Releases](../../releases/latest)** di repo ini.
-2. Di bagian **Assets**, unduh **`qris-notif-bridge.apk`**.
+| Lapisan | Perlindungan |
+|---|---|
+| Tanda tangan APK | Kunci rilis rahasia (tidak ada di repo, hanya di GitHub Secrets). Android menolak "update" yang ditandatangani kunci lain, jadi APK palsu tidak bisa menimpa aplikasi ini. Sidik jari sertifikat dicek otomatis di setiap build. |
+| Sambungan HP | Tidak ada token yang diketik atau disalin. HP ditukar dengan **kode sambung** 8 karakter yang berlaku 10 menit dan hanya bisa dipakai sekali. Percobaan kode dibatasi per IP. |
+| Token | Satu token per HP. Disimpan **terenkripsi AES-256-GCM** dengan kunci Android Keystore (tidak bisa disalin keluar HP). Server hanya menyimpan hash SHA-256-nya. |
+| Pencabutan | HP yang hilang dicabut dari dashboard atau @varopay_bot. Token langsung ditolak; aplikasi menyimpan notifikasi di antrean sampai disambung ulang. |
+| Jaringan | Hanya HTTPS, hanya sertifikat bawaan sistem (sertifikat buatan pengguna/penyadap ditolak). Redirect tidak diikuti, jadi token tidak terbawa ke alamat lain. Token hanya dikirim di header, tidak pernah di URL. |
+| Data di HP | Tidak ikut backup cloud atau pindah HP. APK rilis tidak bisa di-debug, kode diperkecil dan diacak (R8). |
+| Server | Alamat server dikunci di aplikasi, tidak bisa dialihkan dari layar HP. |
 
-Setiap push ke `main` otomatis membuat rilis baru lewat GitHub Actions.
-Versi baru bisa langsung dipasang **menimpa** versi lama; token dan pengaturan tetap tersimpan.
+## Pasang
 
-## 2. Install
+1. Buka **[Releases](../../releases/latest)** → unduh **`qris-notif-bridge.apk`**.
+2. Buka file APK → izinkan *Instal dari sumber tidak dikenal* bila diminta → **Instal**.
+3. (Opsional) cocokkan sidik jari sertifikat di halaman rilis dengan yang tercantum di bawah.
 
-1. Buka file APK yang sudah diunduh.
-2. Jika muncul peringatan, izinkan **"Install dari sumber tidak dikenal"** untuk
-   browser/File Manager yang dipakai (Setelan → Aplikasi → Akses khusus →
-   *Instal aplikasi tidak dikenal*).
-3. Tekan **Instal**, lalu **Buka**.
+> **Dari versi 1.0.x**: versi lama ditandatangani kunci debug publik. Hapus dulu aplikasi
+> lama (Setelan → Aplikasi → QRIS Notif → Copot), lalu pasang versi ini. Ini hanya sekali;
+> versi berikutnya bisa dipasang menimpa seperti biasa.
 
-## 3. Isi server & token
+Sidik jari sertifikat resmi (SHA-256):
 
-1. **Server URL** sudah terisi `http://217.216.146.72:8090`. Ganti hanya jika server pindah.
-2. **Token**: isi dengan token dari pemilik server (sama dengan `NOTIF_TOKEN` di server).
-3. Tekan **Tes koneksi** → harus muncul **"OK · notif-receiver"**.
+```
+a6dccdcbe93cfebbc6c85642b34a44b38861495e143efe33b2fada118c3819c3
+```
 
-> Tes koneksi memakai `/notif/ping` yang tidak butuh token. Kalau token salah,
-> notifikasi tetap tersimpan di antrean dan otomatis terkirim setelah token diperbaiki.
+## Sambungkan
 
-## 4. Beri akses notifikasi
+1. Minta kode sambung:
+   - Telegram **@varopay_bot** → `/sambung`, atau
+   - Dashboard → **HP Pendamping** → **Buat kode sambung**.
+2. Di aplikasi, ketik kodenya (contoh `ABCD-EFGH`) → **Sambungkan**.
+3. Aplikasi menampilkan nama toko dan nama HP yang tersambung. HP muncul di daftar
+   **Perangkat tersambung** di dashboard.
 
-1. Tekan **Beri akses notifikasi**.
-2. Cari **QRIS Notif Bridge** di daftar → aktifkan → **Izinkan**.
-3. Kembali ke aplikasi.
+## Siapkan HP
 
-## 5. Matikan optimasi baterai
+Bagian **Kesiapan HP** di aplikasi menunjukkan tiga hal yang harus hijau:
 
-1. Tekan **Matikan optimasi baterai** → pilih **Izinkan**.
-2. Khusus HP Xiaomi/Oppo/Vivo/Realme/Infinix, tambahkan juga:
-   - Setelan → Aplikasi → QRIS Notif → **Mulai otomatis (Autostart): ON**
-   - Penghemat baterai → **Tanpa batasan**
-   - Di layar *Recent apps*, **kunci** (gembok) aplikasi ini.
+| Titik | Arti |
+|---|---|
+| Akses notifikasi | Wajib. Tanpa ini pembayaran tidak terbaca. |
+| Optimasi baterai | Harus dimatikan supaya notifikasi tidak telat saat HP tidur. |
+| Notifikasi status | Android 13+: izin menampilkan notifikasi "QRIS Notif aktif". |
 
-## 6. Mulai
+Di bawahnya ada **saran per merek HP** (Xiaomi, Oppo/Realme, Vivo, Samsung, Huawei,
+Infinix, dan lainnya) untuk pengaturan latar belakang yang sering mematikan aplikasi.
+Lalu tekan **Mulai**.
 
-1. Pastikan aplikasi yang ingin dipantau sudah dicentang (default: DANA, GoPay,
-   ShopeePay, OVO). Aplikasi lain bisa ditambah lewat kolom **Paket lain**
-   (nama paket ada di link Play Store, mis. `...details?id=`**`com.contoh.app`**).
-2. Tekan **Mulai** → muncul notifikasi permanen **"QRIS Notif aktif"** dan status
-   berubah menjadi **● Aktif**.
-3. Untuk berhenti: tekan **Berhenti** di aplikasi, atau **Matikan** di notifikasi permanen.
+## Selalu tersambung
 
-## 7. Layar Log
+- Notifikasi dikirim **langsung** saat muncul. Gangguan sesaat (pindah Wi-Fi/data, sinyal
+  lemah) diulang cepat 2 → 5 → 10 → 20 detik, dan antrean terkirim begitu internet kembali.
+  Cadangan WorkManager 1m → 5m → 15m → 1j. Notifikasi tidak pernah dibuang tanpa dicoba.
+- **Sinyal hidup** tiap ±10 menit (juga saat HP tidur). Dashboard menampilkan HP
+  Online/Offline, dan @varopay_bot memberi tahu pemilik bila HP tidak ada kabar 30 menit.
+- **Tes kirim** di aplikasi mengukur waktu bolak-balik ke server.
+- Layanan menyala lagi otomatis setelah HP restart atau aplikasi diperbarui.
 
-**Lihat log** menampilkan 50 notifikasi terakhir yang diproses aplikasi:
+## Layar Log
 
-- ✅ **terkirim**: diterima server (beserta hasil cocok/tidaknya tagihan)
-- ⏳ **antre**: belum terkirim (offline/server down), akan dicoba lagi otomatis
-- ❌ **gagal**: ditolak server secara permanen (mis. teks kosong)
-
-## Screenshot
-
-Screenshot layar **Setup** dan **Log** disimpan di [`docs/screenshots/`](docs/screenshots/)
-(`setup.png`, `log.png`) dan ditambahkan setelah aplikasi diuji di HP.
+**Lihat log notifikasi** menampilkan 50 notifikasi terakhir dengan status:
+**terkirim** (diterima server, beserta hasil cocok tagihan), **antre** (menunggu internet
+atau sambungan ulang), **gagal** (ditolak permanen, mis. teks kosong).
 
 ---
 
 ## Cara kerja
 
-- **NotificationListenerService**: membaca notifikasi dari paket yang dicentang.
-  `text` = gabungan `EXTRA_TEXT` + `EXTRA_BIG_TEXT` + `EXTRA_SUB_TEXT`
-  (DANA sering hanya mengisi `BIG_TEXT`). Notifikasi *ongoing* diabaikan.
-- **Dedup**: notifikasi dengan `key + text` sama dalam 60 detik hanya dikirim sekali.
-- **Antrean offline**: semua notifikasi masuk antrean lokal dulu. Jika gagal kirim,
-  WorkManager mencoba ulang dengan jeda **1m → 5m → 15m → 1j** saat ada internet.
-  Notifikasi tidak pernah dibuang tanpa dicoba.
-- **Foreground service**: notifikasi permanen supaya Android tidak mematikan listener.
-  Setelah HP restart, layanan menyala lagi otomatis jika sebelumnya aktif.
+```
+Notifikasi DANA/GoPay/ShopeePay/OVO
+  └─ NotificationListenerService (hanya paket yang dicentang, abaikan ongoing, dedup 60 dtk)
+      └─ antrean lokal ─ HTTPS ─► POST /notif  (X-Notif-Token: token HP)
+                                    └─ server: baca nominal → cocokkan tagihan → LUNAS
+```
 
 ### Kontrak API
 
 ```
-POST {server}/notif
-Content-Type: application/json
-X-Notif-Token: <token dari Setup>
-
-{"title": "DANA", "text": "Kamu menerima uang Rp77.777 dari Sari", "package": "id.dana"}
+POST /notif/pair        {"code","name","model","app_version"}  → {"ok","token","device","merchant"}
+POST /notif             {"title","text","package","posted_at","sent_at","attempt","app_version"}
+POST /notif/heartbeat   {"app_version","queue","battery_ok","listener","phone_ts","reason"}
+POST /notif/unpair      (putuskan HP ini)
+GET  /notif/ping        (tanpa token)
 ```
 
-```
-GET {server}/notif/ping      → {"ok":true,"service":"notif-receiver","ts":...}
-```
+Semua kecuali `pair` dan `ping` wajib header `X-Notif-Token`.
 
 | HTTP | Perilaku aplikasi |
 |---|---|
-| 200 | ✅ terkirim |
-| 401 token salah | ⏳ tetap di antrean, dicoba lagi |
-| 400 lainnya | ❌ gagal permanen |
-| 5xx / tidak ada internet | ⏳ tetap di antrean, dicoba lagi |
+| 200 | terkirim |
+| 401 | HP dicabut: notifikasi tetap di antrean, aplikasi meminta sambung ulang |
+| 400 lainnya | gagal permanen |
+| 429 / 5xx / tanpa internet | tetap di antrean, dicoba lagi |
 
 ### Uji tanpa transaksi asli
 
@@ -116,34 +117,45 @@ GET {server}/notif/ping      → {"ok":true,"service":"notif-receiver","ts":...}
 adb shell cmd notification post -t "DANA" tag "Kamu menerima uang Rp1000 dari Tes"
 ```
 
-> Notifikasi uji ini berasal dari paket `com.android.shell`. Supaya ikut terkirim,
-> tambahkan `com.android.shell` lewat kolom **Paket lain**, lalu hapus centangnya setelah selesai uji.
+Notifikasi uji berasal dari paket `com.android.shell`: tambahkan lewat kolom
+**Paket lain**, lalu hapus centangnya setelah selesai uji.
 
-## Build sendiri
+## Build
 
 Butuh JDK 17 dan Android SDK 34.
 
 ```bash
-./gradlew assembleDebug
-# hasil: app/build/outputs/apk/debug/app-debug.apk
+./gradlew assembleDebug     # untuk uji, kunci debug di komputer sendiri
+./gradlew assembleRelease   # APK rilis (perlu kunci, lihat di bawah)
 ```
 
-APK ditandatangani dengan kunci debug tetap di [`keystore/`](keystore/) supaya
-update bisa menimpa versi lama. Kunci ini sengaja publik dan bukan untuk Play Store.
+Rilis dibuat otomatis oleh GitHub Actions saat push ke `main`. Setiap branch dan pull
+request ikut di-build untuk memastikan kodenya lolos. APK rilis ditandatangani dari dua
+GitHub Secrets:
+
+| Secret | Isi |
+|---|---|
+| `SIGNING_KEYSTORE_B64` | file kunci PKCS12 (alias `varopay`) dalam Base64 |
+| `SIGNING_STORE_PASSWORD` | password kunci |
+
+Tanpa secret ini APK rilis tetap dibuat tetapi tidak ditandatangani dan tidak dirilis.
+Kunci tidak pernah disimpan di repo (`.gitignore` menolak `*.p12`, `*.jks`, `*.keystore`).
 
 ## Struktur
 
 ```
 app/src/main/java/id/varostore/notifbridge/
-├── MainActivity.kt      layar Setup
-├── LogActivity.kt       layar Log
+├── MainActivity.kt      sambungkan, status, kesiapan HP, tes, paket, putuskan
+├── LogActivity.kt       layar log
 ├── NotifListener.kt     penangkap notifikasi + dedup
-├── Sender.kt            kirim antrean + jadwal retry
-├── FlushWorker.kt       WorkManager worker
-├── Api.kt               klien HTTP (OkHttp)
+├── Sender.kt            kirim antrean + ulang cepat + jadwal WorkManager
+├── FlushWorker.kt       worker WorkManager
+├── Heartbeat.kt         sinyal hidup tiap ±10 menit (AlarmManager)
+├── Api.kt               klien HTTPS (OkHttp, tanpa redirect)
+├── Vault.kt             enkripsi token (Android Keystore, AES-256-GCM)
 ├── Store.kt             antrean & log lokal
-├── Prefs.kt             pengaturan (URL, token, paket)
+├── Prefs.kt             pengaturan (token terenkripsi, paket, status)
 ├── KeepAliveService.kt  notifikasi permanen "QRIS Notif aktif"
 ├── StopReceiver.kt      tombol "Matikan"
-└── BootReceiver.kt      nyala ulang setelah restart
+└── BootReceiver.kt      nyala ulang setelah restart / update
 ```

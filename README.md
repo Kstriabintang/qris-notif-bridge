@@ -63,6 +63,10 @@ a6dccdcbe93cfebbc6c85642b34a44b38861495e143efe33b2fada118c3819c3
 | **Notifikasi** | Notifikasi pembayaran yang ditangkap HP ini: terkirim, antre, atau gagal. |
 | **Setelan** | Daftar singkat dengan nilai di kanan: akses, baterai, suara, aplikasi dipantau, tes, versi, putuskan HP. |
 
+**Multi merchant.** Tiap HP tersambung ke satu QRIS (dipilih saat meminta kode di bot). HP hanya
+melihat transaksi QRIS-nya sendiri. Bila beberapa merchant berbagi QRIS itu, tiap baris diberi
+nama merchant-nya, misalnya `VARO STORE · DANA · 19:44`.
+
 Suara ketuk halus dan getar ringan menyertai setiap ketukan (dibuat oleh aplikasi sendiri,
 tanpa file suara dari luar). Diam saat HP dalam mode senyap/getar, dan bisa dimatikan di
 Setelan → **Suara ketuk**.

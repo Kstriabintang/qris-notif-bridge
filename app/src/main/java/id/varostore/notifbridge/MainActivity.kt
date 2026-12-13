@@ -461,6 +461,9 @@ class MainActivity : AppCompatActivity() {
 
     private fun secToMs(o: JSONObject, k: String): Long = (o.optDouble(k, 0.0) * 1000).toLong()
 
+    /** "VARO STORE · " bila beberapa merchant berbagi QRIS ini (server mengisi "project"). */
+    private fun merchantOf(o: JSONObject): String = o.str("project").takeIf { it.isNotBlank() }?.let { "$it · " } ?: ""
+
     // ── render ──────────────────────────────────────────────────────────
     private fun render() {
         val isPaired = prefs.paired
@@ -702,7 +705,7 @@ class MainActivity : AppCompatActivity() {
         ).filterNotNull().joinToString("\n")
         fillRow(v, o.optLong("amount"),
             if (matched) "Lunas" else "Tanpa tagihan", if (matched) R.color.ok else R.color.warn,
-            "${Prefs.providerLabel(o.str("provider"))} · ${whenText(secToMs(o, "received_at"))}", detail)
+            "${merchantOf(o)}${Prefs.providerLabel(o.str("provider"))} · ${whenText(secToMs(o, "received_at"))}", detail)
         return v
     }
 
@@ -722,7 +725,7 @@ class MainActivity : AppCompatActivity() {
             if (status == "paid" && paidAt > 0) "Dibayar ${whenText(paidAt)}" else null,
             o.str("description").takeIf { it.isNotBlank() },
         ).filterNotNull().joinToString("\n")
-        fillRow(v, o.optLong("amount"), label, c, whenText(secToMs(o, "created_at")), detail)
+        fillRow(v, o.optLong("amount"), label, c, merchantOf(o) + whenText(secToMs(o, "created_at")), detail)
         return v
     }
 

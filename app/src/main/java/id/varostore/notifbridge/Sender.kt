@@ -63,7 +63,7 @@ object Sender {
                     quick && q < QUICK_MS.size -> {
                         Store.bumpAttempt(app, p.id)
                         val wait = QUICK_MS[q++]
-                        Store.setStatus(app, p.id, Store.QUEUED, "${r.message} · coba lagi ${wait / 1000} dtk")
+                        Store.setStatus(app, p.id, Store.QUEUED, "${r.message} · retry in ${wait / 1000}s")
                         Thread.sleep(wait)
                     }
                     else -> {

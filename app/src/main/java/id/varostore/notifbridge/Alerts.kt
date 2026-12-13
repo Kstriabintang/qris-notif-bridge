@@ -16,7 +16,7 @@ import java.util.Locale
 
 /**
  * Notifikasi milik aplikasi ini sendiri:
- * - "Pembayaran masuk": tiap uang masuk yang dikenali server (bisa dimatikan di Setelan).
+ * - "Payments received": tiap uang masuk yang dikenali server (bisa dimatikan di Setelan).
  *   Kanalnya diminta tetap berbunyi saat mode Jangan Ganggu.
  * - "Pembaruan": versi baru tersedia / aplikasi selesai diperbarui.
  *
@@ -30,20 +30,20 @@ object Alerts {
     private const val ID_UPDATE = 20
     private const val ID_UPDATED = 21
 
-    fun money(amount: Long): String = "Rp " + String.format(Locale("id", "ID"), "%,d", amount)
+    fun money(amount: Long): String = "Rp" + String.format(Locale.US, "%,d", amount)
 
     private fun nm(ctx: Context) = ctx.getSystemService(NotificationManager::class.java)
 
     /**
-     * Kanal "Pembayaran masuk" dibuat saat pertama dibutuhkan (setelah akses notifikasi
+     * Kanal "Payments received" dibuat saat pertama dibutuhkan (setelah akses notifikasi
      * diberikan), supaya permintaan "tetap berbunyi saat Jangan Ganggu" diterima Android.
      */
     fun ensurePayChannel(ctx: Context) {
         val nm = nm(ctx) ?: return
         if (nm.getNotificationChannel(CH_PAY) != null) return
         nm.createNotificationChannel(
-            NotificationChannel(CH_PAY, "Pembayaran masuk", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "Kabar setiap pembayaran QRIS yang masuk"
+            NotificationChannel(CH_PAY, "Payments received", NotificationManager.IMPORTANCE_HIGH).apply {
+                description = "An alert for every incoming QRIS payment"
                 setBypassDnd(true)
                 lockscreenVisibility = Notification.VISIBILITY_PRIVATE
                 enableVibration(true)
@@ -56,8 +56,8 @@ object Alerts {
         val nm = nm(ctx) ?: return
         if (nm.getNotificationChannel(CH_UPDATE) != null) return
         nm.createNotificationChannel(
-            NotificationChannel(CH_UPDATE, "Pembaruan aplikasi", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = "Versi baru QRIS Notif"
+            NotificationChannel(CH_UPDATE, "App updates", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = "New versions of QRIS Notif"
                 setShowBadge(false)
             }
         )
@@ -90,11 +90,11 @@ object Alerts {
         val app0 = ctx.applicationContext
         if (!Prefs(app0).payAlert || !canPost(app0)) return
         ensurePayChannel(app0)
-        val text = if (matched) "$app · lunas · $ref".trimEnd(' ', '·') else "$app · belum ada tagihan yang cocok"
+        val text = if (matched) "$app · paid · $ref".trimEnd(' ', '·') else "$app · no matching invoice"
         val n = NotificationCompat.Builder(app0, CH_PAY)
             .setSmallIcon(R.drawable.ic_stat)
             .setColor(ContextCompat.getColor(app0, R.color.accent))
-            .setContentTitle("${money(amount)} masuk")
+            .setContentTitle("${money(amount)} received")
             .setContentText(text)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
@@ -116,8 +116,8 @@ object Alerts {
         val n = NotificationCompat.Builder(app0, CH_UPDATE)
             .setSmallIcon(R.drawable.ic_stat)
             .setColor(ContextCompat.getColor(app0, R.color.accent))
-            .setContentTitle("Pembaruan v$name tersedia")
-            .setContentText("Ketuk untuk memperbarui QRIS Notif")
+            .setContentTitle("Update v$name available")
+            .setContentText("Tap to update QRIS Notif")
             .setAutoCancel(true)
             .setContentIntent(open(app0, MainActivity.TAB_UPDATE, 32))
             .build()
@@ -133,8 +133,8 @@ object Alerts {
         val n = NotificationCompat.Builder(app0, CH_UPDATE)
             .setSmallIcon(R.drawable.ic_stat)
             .setColor(ContextCompat.getColor(app0, R.color.accent))
-            .setContentTitle("QRIS Notif diperbarui ke v${BuildConfig.VERSION_NAME}")
-            .setContentText("Layanan tetap berjalan. Ketuk untuk membuka.")
+            .setContentTitle("QRIS Notif updated to v${BuildConfig.VERSION_NAME}")
+            .setContentText("Still running. Tap to open.")
             .setAutoCancel(true)
             .setTimeoutAfter(6 * 60 * 60_000L)
             .setContentIntent(open(app0, MainActivity.TAB_HOME, 33))
@@ -151,8 +151,8 @@ object Alerts {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val n = NotificationCompat.Builder(app0, CH_UPDATE)
             .setSmallIcon(R.drawable.ic_stat)
-            .setContentTitle("Pembaruan siap dipasang")
-            .setContentText("Ketuk untuk menyelesaikan pemasangan")
+            .setContentTitle("Update ready to install")
+            .setContentText("Tap to finish installing")
             .setAutoCancel(true)
             .setContentIntent(pi)
             .build()

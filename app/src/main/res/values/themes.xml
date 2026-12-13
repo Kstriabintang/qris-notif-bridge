@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Tema gelap VaroPay, huruf monospace di semua teks. -->
+    <!-- Tema gelap VaroPay ala Cash App: huruf Inter di semua teks. -->
     <style name="Theme.NotifBridge" parent="Theme.Material3.Dark.NoActionBar">
         <item name="colorPrimary">@color/accent</item>
         <item name="colorOnPrimary">@color/accent_ink</item>
@@ -21,7 +21,8 @@
         <item name="android:navigationBarColor">@color/bg</item>
         <item name="android:textColorPrimary">@color/text</item>
         <item name="android:textColorSecondary">@color/text2</item>
-        <item name="android:fontFamily">monospace</item>
+        <item name="android:fontFamily">@font/inter</item>
+        <item name="fontFamily">@font/inter</item>
         <item name="textAppearanceLabelLarge">@style/TextAppearance.NB.Label</item>
         <item name="textAppearanceBodyLarge">@style/TextAppearance.NB.BodyLarge</item>
         <item name="textAppearanceBodyMedium">@style/TextAppearance.NB.Body</item>
@@ -30,42 +31,44 @@
     </style>
 
     <style name="TextAppearance.NB.Label" parent="TextAppearance.Material3.LabelLarge">
-        <item name="android:fontFamily">monospace</item>
-        <item name="fontFamily">monospace</item>
+        <item name="android:fontFamily">@font/inter</item>
+        <item name="fontFamily">@font/inter</item>
         <item name="android:textStyle">bold</item>
         <item name="android:letterSpacing">0</item>
     </style>
     <style name="TextAppearance.NB.BodyLarge" parent="TextAppearance.Material3.BodyLarge">
-        <item name="android:fontFamily">monospace</item>
-        <item name="fontFamily">monospace</item>
+        <item name="android:fontFamily">@font/inter</item>
+        <item name="fontFamily">@font/inter</item>
     </style>
     <style name="TextAppearance.NB.Body" parent="TextAppearance.Material3.BodyMedium">
-        <item name="android:fontFamily">monospace</item>
-        <item name="fontFamily">monospace</item>
+        <item name="android:fontFamily">@font/inter</item>
+        <item name="fontFamily">@font/inter</item>
     </style>
     <style name="TextAppearance.NB.BodySmall" parent="TextAppearance.Material3.BodySmall">
-        <item name="android:fontFamily">monospace</item>
-        <item name="fontFamily">monospace</item>
+        <item name="android:fontFamily">@font/inter</item>
+        <item name="fontFamily">@font/inter</item>
     </style>
     <style name="TextAppearance.NB.Title" parent="TextAppearance.Material3.TitleMedium">
-        <item name="android:fontFamily">monospace</item>
-        <item name="fontFamily">monospace</item>
+        <item name="android:fontFamily">@font/inter</item>
+        <item name="fontFamily">@font/inter</item>
         <item name="android:textStyle">bold</item>
     </style>
 
     <!-- Teks -->
     <style name="T">
-        <item name="android:fontFamily">monospace</item>
+        <item name="android:fontFamily">@font/inter</item>
         <item name="android:textColor">@color/text</item>
         <item name="android:textSize">14sp</item>
     </style>
     <style name="T.H1">
-        <item name="android:textSize">22sp</item>
+        <item name="android:textSize">24sp</item>
         <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">-0.02</item>
     </style>
     <style name="T.H2">
-        <item name="android:textSize">15sp</item>
+        <item name="android:textSize">16sp</item>
         <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">-0.01</item>
     </style>
     <style name="T.Body">
         <item name="android:textColor">@color/text2</item>
@@ -80,7 +83,7 @@
         <item name="android:textColor">@color/text3</item>
         <item name="android:textSize">11sp</item>
         <item name="android:textStyle">bold</item>
-        <item name="android:letterSpacing">0.08</item>
+        <item name="android:letterSpacing">0.06</item>
         <item name="android:textAllCaps">true</item>
     </style>
 
@@ -95,20 +98,26 @@
     </style>
 
     <!-- Tombol -->
+    <!-- Tombol utama: pil putih, teks hitam (ala Cash App) -->
     <style name="Btn.Pri" parent="Widget.Material3.Button">
-        <item name="cornerRadius">12dp</item>
+        <item name="cornerRadius">999dp</item>
+        <item name="backgroundTint">@color/text</item>
+        <item name="android:textColor">@color/bg</item>
+        <item name="android:textStyle">bold</item>
         <item name="android:minHeight">52dp</item>
         <item name="android:insetTop">0dp</item>
         <item name="android:insetBottom">0dp</item>
     </style>
     <style name="Btn.Sec" parent="Widget.Material3.Button.TonalButton">
-        <item name="cornerRadius">12dp</item>
+        <item name="cornerRadius">999dp</item>
+        <item name="backgroundTint">@color/surface2</item>
+        <item name="android:textColor">@color/text</item>
         <item name="android:minHeight">44dp</item>
         <item name="android:insetTop">0dp</item>
         <item name="android:insetBottom">0dp</item>
     </style>
     <style name="Btn.Small" parent="Widget.Material3.Button.TonalButton">
-        <item name="cornerRadius">10dp</item>
+        <item name="cornerRadius">999dp</item>
         <item name="android:minHeight">36dp</item>
         <item name="android:minWidth">0dp</item>
         <item name="android:paddingStart">14dp</item>
@@ -135,8 +144,8 @@
         <item name="android:textSize">13sp</item>
         <item name="android:textColor">@color/seg_text</item>
         <item name="backgroundTint">@color/seg_bg</item>
-        <item name="strokeColor">@color/border</item>
-        <item name="cornerRadius">10dp</item>
+        <item name="strokeWidth">0dp</item>
+        <item name="cornerRadius">999dp</item>
     </style>
     <style name="Seg.Small">
         <item name="android:minHeight">34dp</item>
@@ -193,8 +202,8 @@
         <item name="android:color">@color/surface2</item>
     </style>
     <style name="NavText" parent="TextAppearance.Material3.LabelMedium">
-        <item name="android:fontFamily">monospace</item>
-        <item name="fontFamily">monospace</item>
+        <item name="android:fontFamily">@font/inter</item>
+        <item name="fontFamily">@font/inter</item>
         <item name="android:textSize">11sp</item>
         <item name="android:letterSpacing">0</item>
     </style>

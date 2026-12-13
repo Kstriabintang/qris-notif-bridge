@@ -1,19 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Palet VaroPay (sama dengan dashboard /dash). -->
+<!-- Palet ala Cash App: hitam pekat, kartu abu gelap tanpa garis, teks putih, aksen hijau.
+     Warna tiap merchant (dari server) hanya dipakai sebagai aksen kecil: avatar + nama. -->
 <resources>
-    <color name="bg">#0C081C</color>
-    <color name="surface">#1C1334</color>
-    <color name="surface2">#251A47</color>
-    <color name="border">#1FBAAED2</color>
-    <color name="text">#F4F0FF</color>
-    <color name="text2">#BAAED2</color>
-    <color name="text3">#8A7FA6</color>
-    <color name="accent">#00E0D6</color>
-    <color name="accent_ink">#06121A</color>
+    <color name="bg">#000000</color>
+    <color name="surface">#1C1C1E</color>
+    <color name="surface2">#2C2C2E</color>
+    <color name="border">#14FFFFFF</color>
+    <color name="text">#FFFFFF</color>
+    <color name="text2">#A1A1A6</color>
+    <color name="text3">#6E6E73</color>
+    <color name="accent">#00D632</color>
+    <color name="accent_ink">#000000</color>
     <color name="magenta">#C13BD0</color>
     <color name="violet">#6D3CF0</color>
-    <color name="ok">#2EE59D</color>
-    <color name="warn">#FFC428</color>
-    <color name="bad">#FF5C7A</color>
-    <color name="scrim">#B3070512</color>
+    <color name="ok">#00D632</color>
+    <color name="warn">#FFB020</color>
+    <color name="bad">#FF5A5F</color>
+    <color name="scrim">#B3000000</color>
 </resources>

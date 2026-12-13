@@ -9,8 +9,8 @@ class App : Application() {
         super.onCreate()
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_SERVICE, "Status layanan", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "Notifikasi permanen saat QRIS Notif aktif"
+            NotificationChannel(CHANNEL_SERVICE, "Service status", NotificationManager.IMPORTANCE_LOW).apply {
+                description = "Ongoing notification while QRIS Notif is on"
                 setShowBadge(false)
             }
         )

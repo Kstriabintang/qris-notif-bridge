@@ -15,7 +15,7 @@ import androidx.core.content.ContextCompat
 import java.util.concurrent.Executors
 
 /**
- * Notifikasi permanen "QRIS Notif aktif" supaya Android tidak mematikan listener.
+ * Notifikasi permanen "QRIS Notif is on" supaya Android tidak mematikan listener.
  * Juga: detak ke server (lihat [Heartbeat]) dan kirim antrean SEGERA begitu
  * internet tersambung lagi, tanpa menunggu jadwal WorkManager.
  */
@@ -65,13 +65,13 @@ class KeepAliveService : Service() {
 
     private fun buildNotification() = NotificationCompat.Builder(this, App.CHANNEL_SERVICE)
         .setSmallIcon(R.drawable.ic_stat)
-        .setContentTitle("QRIS Notif aktif")
-        .setContentText("Meneruskan pembayaran ke ${Prefs(this).merchant.ifBlank { "VaroPay" }}")
+        .setContentTitle("QRIS Notif is on")
+        .setContentText("Forwarding payments to ${Prefs(this).merchant.ifBlank { "VaroPay" }}")
         .setOngoing(true)
         .setPriority(NotificationCompat.PRIORITY_LOW)
         .setContentIntent(openApp())
-        .addAction(0, "Buka", openApp())
-        .addAction(0, "Matikan", PendingIntent.getBroadcast(
+        .addAction(0, "Open", openApp())
+        .addAction(0, "Turn off", PendingIntent.getBroadcast(
             this, 1, Intent(this, StopReceiver::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
         .build()

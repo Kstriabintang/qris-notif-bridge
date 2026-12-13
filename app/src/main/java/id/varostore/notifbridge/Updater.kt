@@ -72,9 +72,9 @@ object Updater {
             .header("User-Agent", "QRISNotif/${BuildConfig.VERSION_NAME}")
             .build()
         dl.newCall(req).execute().use { resp ->
-            if (!resp.isSuccessful) throw UpdateError("Unduhan gagal (HTTP ${resp.code}). Coba lagi.")
-            if (!resp.request.url.isHttps) throw UpdateError("Unduhan dibatalkan: bukan HTTPS.")
-            val body = resp.body ?: throw UpdateError("Unduhan kosong. Coba lagi.")
+            if (!resp.isSuccessful) throw UpdateError("Download failed (HTTP ${resp.code}). Try again.")
+            if (!resp.request.url.isHttps) throw UpdateError("Download cancelled: not HTTPS.")
+            val body = resp.body ?: throw UpdateError("Empty download. Try again.")
             val total = body.contentLength().takeIf { it > 0 } ?: info.size
             val md = MessageDigest.getInstance("SHA-256")
             var done = 0L
@@ -98,7 +98,7 @@ object Updater {
             val hex = md.digest().joinToString("") { "%02x".format(it) }
             if (hex != info.sha256) {
                 out.delete()
-                throw UpdateError("File unduhan tidak cocok dengan rilis resmi. Dibatalkan demi keamanan.")
+                throw UpdateError("Download does not match the official release. Cancelled for safety.")
             }
         }
         verifyApk(ctx, out)
@@ -112,10 +112,10 @@ object Updater {
         @Suppress("DEPRECATION")
         val archive = pm.getPackageArchiveInfo(apk.path, flags)
         fun fail(msg: String): Nothing { apk.delete(); throw UpdateError(msg) }
-        if (archive == null) fail("File unduhan rusak. Coba lagi.")
-        if (archive.packageName != ctx.packageName) fail("APK bukan QRIS Notif. Dibatalkan.")
+        if (archive == null) fail("Download is corrupted. Try again.")
+        if (archive.packageName != ctx.packageName) fail("This APK is not QRIS Notif. Cancelled.")
         if (PackageInfoCompat.getLongVersionCode(archive) <= BuildConfig.VERSION_CODE.toLong()) {
-            fail("Versi unduhan tidak lebih baru. Dibatalkan.")
+            fail("Downloaded version is not newer. Cancelled.")
         }
         @Suppress("DEPRECATION")
         val mine = certs(pm.getPackageInfo(ctx.packageName, flags))
@@ -123,7 +123,7 @@ object Updater {
         // Sebagian versi Android tidak membaca sertifikat dari file APK; Android tetap
         // menolak pembaruan yang sertifikatnya berbeda saat dipasang.
         if (theirs.isNotEmpty() && mine.isNotEmpty() && theirs.intersect(mine).isEmpty()) {
-            fail("Tanda tangan APK bukan milik VaroPay. Dibatalkan demi keamanan.")
+            fail("APK signature is not VaroPay's. Cancelled for safety.")
         }
     }
 
@@ -182,19 +182,19 @@ class UpdateReceiver : BroadcastReceiver() {
                 if (Updater.listener != null) {
                     // Layar aplikasi sedang terbuka: tampilkan konfirmasi dari sana
                     Updater.pendingConfirm = confirm
-                    Updater.publish("Tekan Perbarui / Instal pada layar berikutnya", false)
+                    Updater.publish("Tap Update / Install on the next screen", false)
                 } else {
                     Alerts.confirmInstall(ctx, confirm)
                 }
             }
-            PackageInstaller.STATUS_SUCCESS -> Updater.publish("Terpasang. Aplikasi dimulai ulang…", true)
-            PackageInstaller.STATUS_FAILURE_ABORTED -> Updater.publish("Pemasangan dibatalkan.", true)
-            PackageInstaller.STATUS_FAILURE_STORAGE -> Updater.publish("Memori HP penuh. Kosongkan sedikit lalu coba lagi.", true)
+            PackageInstaller.STATUS_SUCCESS -> Updater.publish("Installed. Restarting…", true)
+            PackageInstaller.STATUS_FAILURE_ABORTED -> Updater.publish("Install cancelled.", true)
+            PackageInstaller.STATUS_FAILURE_STORAGE -> Updater.publish("Phone storage is full. Free up some space and try again.", true)
             PackageInstaller.STATUS_FAILURE_CONFLICT,
             PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> Updater.publish(
-                "Android menolak pembaruan ini (tanda tangan berbeda). Hubungi admin.", true)
+                "Android rejected this update (different signature). Contact the admin.", true)
             else -> Updater.publish(
-                "Gagal memasang: " + (intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "tidak diketahui"), true)
+                "Install failed: " + (intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "unknown"), true)
         }
     }
 }

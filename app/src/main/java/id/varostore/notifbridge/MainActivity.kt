@@ -13,6 +13,9 @@ import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -26,9 +29,11 @@ import android.text.TextWatcher
 import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.animation.AccelerateDecelerateInterpolator
+import android.view.animation.DecelerateInterpolator
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -88,6 +93,8 @@ class MainActivity : AppCompatActivity() {
     private var feedAt = 0L
     private var feedOkAt = 0L
     private var feedError = ""
+    /** Daftar merchant di QRIS HP ini (dari feed terakhir), untuk pemilih di bar atas. */
+    private var merchants: JSONArray? = null
     private var feedLoading = false
     private var update: UpdateInfo? = null
     private var updating = false
@@ -104,9 +111,9 @@ class MainActivity : AppCompatActivity() {
     private var glowAnim: ObjectAnimator? = null
     private lateinit var heroRing: GradientDrawable
 
-    private val idLocale = Locale("id", "ID")
+    private val idLocale = Locale.US
     private val fmtTime = SimpleDateFormat("HH:mm", idLocale)
-    private val fmtDay = SimpleDateFormat("d MMM HH:mm", idLocale)
+    private val fmtDay = SimpleDateFormat("MMM d, HH:mm", idLocale)
 
     // ── tampilan ────────────────────────────────────────────────────────
     private val screenPair by lazy { findViewById<View>(R.id.screenPair) }
@@ -117,6 +124,15 @@ class MainActivity : AppCompatActivity() {
     private val txtPairResult by lazy { findViewById<TextView>(R.id.txtPairResult) }
 
     private val txtTopSub by lazy { findViewById<TextView>(R.id.txtTopSub) }
+    private val txtTopTitle by lazy { findViewById<TextView>(R.id.txtTopTitle) }
+    private val txtTopInitial by lazy { findViewById<TextView>(R.id.txtTopInitial) }
+    private val icTopLogo by lazy { findViewById<ImageView>(R.id.icTopLogo) }
+    private val icTopChevron by lazy { findViewById<ImageView>(R.id.icTopChevron) }
+    private val txtTodayCap by lazy { findViewById<TextView>(R.id.txtTodayCap) }
+    private val topAvatar by lazy { findViewById<View>(R.id.topAvatar) }
+    private val sheetMerchant by lazy { findViewById<View>(R.id.sheetMerchant) }
+    private val sheetMerchantCard by lazy { findViewById<View>(R.id.sheetMerchantCard) }
+    private val listMerchants by lazy { findViewById<LinearLayout>(R.id.listMerchants) }
     private val dotPill by lazy { findViewById<View>(R.id.dotPill) }
     private val txtPill by lazy { findViewById<TextView>(R.id.txtPill) }
     private val nav by lazy { findViewById<BottomNavigationView>(R.id.nav) }
@@ -197,9 +213,9 @@ class MainActivity : AppCompatActivity() {
         heroRing = heroBtn.background.mutate() as GradientDrawable
 
         findViewById<TextView>(R.id.txtPairVersion).text = "QRIS Notif v${BuildConfig.VERSION_NAME}"
-        findViewById<TextView>(R.id.txtVerTitle).text = "Versi ${BuildConfig.VERSION_NAME}"
+        findViewById<TextView>(R.id.txtVerTitle).text = "Version ${BuildConfig.VERSION_NAME}"
         findViewById<TextView>(R.id.txtTipsTitle).text =
-            "Tips HP ${Build.MANUFACTURER.replaceFirstChar { it.uppercase() }}"
+            "${Build.MANUFACTURER.replaceFirstChar { it.uppercase() }} tips"
 
         // ── sambungkan ──
         inpCode.addTextChangedListener(CodeFormatter())
@@ -255,7 +271,7 @@ class MainActivity : AppCompatActivity() {
             val show = txtBrandTip.visibility != View.VISIBLE
             txtBrandTip.text = brandTip()
             txtBrandTip.visibility = vis(show)
-            txtTipsVal.text = if (show) "Tutup" else "Lihat"
+            txtTipsVal.text = if (show) "Close" else "View"
         }
         swPayAlert.isChecked = prefs.payAlert
         swPayAlert.setOnCheckedChangeListener { v, on ->
@@ -285,6 +301,13 @@ class MainActivity : AppCompatActivity() {
         }
         findViewById<View>(R.id.rowUnpair).tap { unpair() }
 
+        // ── pemilih merchant ──
+        findViewById<View>(R.id.btnMerchant).setOnClickListener {
+            if ((merchants?.length() ?: 0) > 1) { Sfx.tap(it); showMerchantSheet() }
+        }
+        sheetMerchant.setOnClickListener { hideMerchantSheet() }
+        icTopChevron.imageTintList = ColorStateList.valueOf(color(R.color.text2))
+
         // ── lembar pembaruan ──
         sheetUpdate.setOnClickListener { if (!updating) hideSheet() }
         btnSheetUpdate.tap { startUpdate() }
@@ -293,6 +316,7 @@ class MainActivity : AppCompatActivity() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 when {
+                    sheetMerchant.visibility == View.VISIBLE -> hideMerchantSheet()
                     sheetUpdate.visibility == View.VISIBLE -> if (!updating) hideSheet()
                     prefs.paired && tab != TAB_HOME -> selectTab(TAB_HOME)
                     else -> {
@@ -306,7 +330,8 @@ class MainActivity : AppCompatActivity() {
 
         buildPackageList()
         feed = prefs.feedCache.takeIf { it.isNotBlank() }?.let { runCatching { JSONObject(it) }.getOrNull() }
-        Ui.mono(findViewById(android.R.id.content))
+        merchants = feed?.optJSONArray("merchants")
+        Ui.font(findViewById(android.R.id.content))
         nav.post { Ui.flat(nav) }
         render()
         selectTab(tab)
@@ -458,15 +483,34 @@ class MainActivity : AppCompatActivity() {
             365 * (now.get(Calendar.YEAR) - c.get(Calendar.YEAR))
         return when (days) {
             0 -> fmtTime.format(Date(ms))
-            1 -> "kemarin " + fmtTime.format(Date(ms))
+            1 -> "Yesterday " + fmtTime.format(Date(ms))
             else -> fmtDay.format(Date(ms))
         }
     }
 
     private fun secToMs(o: JSONObject, k: String): Long = (o.optDouble(k, 0.0) * 1000).toLong()
 
-    /** "VARO STORE · " bila beberapa merchant berbagi QRIS ini (server mengisi "project"). */
-    private fun merchantOf(o: JSONObject): String = o.str("project").takeIf { it.isNotBlank() }?.let { "$it · " } ?: ""
+    /** Warna merchant (#RRGGBB dari server). */
+    private fun mColor(m: JSONObject?): Int = Ui.parse(m?.str("color"), color(R.color.violet))
+
+    private fun colorOfName(name: String): Int {
+        val list = merchants ?: return color(R.color.violet)
+        for (i in 0 until list.length()) {
+            val m = list.getJSONObject(i)
+            if (m.str("name") == name) return mColor(m)
+        }
+        return color(R.color.violet)
+    }
+
+    /** "NotNot777 · ShopeePay · 21:44": nama merchant berwarna (server mengisi "project"
+     *  saat yang tampil lebih dari satu merchant). */
+    private fun metaOf(o: JSONObject, rest: String): CharSequence {
+        val name = o.str("project")
+        if (name.isBlank()) return rest
+        return SpannableStringBuilder()
+            .append(name, ForegroundColorSpan(Ui.light(colorOfName(name), 0.45f)), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            .append(" · ").append(rest)
+    }
 
     // ── render ──────────────────────────────────────────────────────────
     private fun render() {
@@ -475,14 +519,11 @@ class MainActivity : AppCompatActivity() {
         screenMain.visibility = vis(isPaired)
         if (!isPaired) {
             glow(false)
-            txtPairNote.text = if (prefs.revoked) "HP ini dicabut. Minta kode baru di @varopay_bot"
-            else "Ketik kode dari @varopay_bot"
+            txtPairNote.text = if (prefs.revoked) "This phone was removed. Get a new code from @varopay_bot"
+            else "Enter the code from @varopay_bot"
             return
         }
-        txtTopSub.text = buildString {
-            append(prefs.merchant.ifBlank { "VaroPay" })
-            if (prefs.deviceName.isNotBlank()) append(" · ").append(prefs.deviceName)
-        }
+        renderTop()
         renderHero()
         renderQueue()
         renderSettings()
@@ -501,29 +542,29 @@ class MainActivity : AppCompatActivity() {
         heroRing.setStroke(dp(3), color(c))
         setDot(dotPill, c)
         txtPill.text = when {
-            active -> "Aktif"
-            prefs.enabled -> "Periksa"
-            else -> "Mati"
+            active -> "On"
+            prefs.enabled -> "Check"
+            else -> "Off"
         }
         txtHero.text = when {
-            active -> "AKTIF"
-            prefs.enabled -> "PERIKSA"
-            else -> "MATI"
+            active -> "ON"
+            prefs.enabled -> "CHECK"
+            else -> "OFF"
         }
         txtHero.setTextColor(color(if (active) R.color.ok else if (prefs.enabled) R.color.warn else R.color.text))
         txtHeroSub.text = when {
-            armed -> "ketuk lagi"
-            active -> "berjalan"
-            !access -> "ketuk untuk izinkan"
-            prefs.enabled -> "ketuk untuk nyalakan"
-            else -> "ketuk untuk mulai"
+            armed -> "tap again"
+            active -> "running"
+            !access -> "tap to allow"
+            prefs.enabled -> "tap to resume"
+            else -> "tap to start"
         }
         txtCaption.text = when {
-            armed -> "Ketuk sekali lagi untuk berhenti"
-            active -> "Pembayaran diteruskan otomatis"
-            !access -> "Izinkan akses notifikasi dulu"
-            prefs.enabled -> "Layanan berhenti, ketuk tombol untuk menyalakan"
-            else -> "Pembayaran belum diteruskan"
+            armed -> "Tap once more to stop"
+            active -> "Payments are forwarded automatically"
+            !access -> "Allow notification access first"
+            prefs.enabled -> "Service stopped. Tap the button to resume"
+            else -> "Payments are not being forwarded"
         }
         txtCaption.setTextColor(color(if (armed) R.color.warn else R.color.text2))
         glow(active)
@@ -531,9 +572,9 @@ class MainActivity : AppCompatActivity() {
         val issue = topIssue()
         btnFix.visibility = vis(issue != 0)
         btnFix.text = when (issue) {
-            ISSUE_ACCESS -> "Izinkan akses notifikasi"
-            ISSUE_BATTERY -> "Matikan optimasi baterai"
-            ISSUE_POST -> "Izinkan notifikasi"
+            ISSUE_ACCESS -> "Allow notification access"
+            ISSUE_BATTERY -> "Turn off battery optimization"
+            ISSUE_POST -> "Allow notifications"
             else -> ""
         }
     }
@@ -564,41 +605,41 @@ class MainActivity : AppCompatActivity() {
     private fun renderQueue() {
         val q = Store.queue(this).size
         txtQueueWarn.visibility = vis(q > 0)
-        txtQueueWarn.text = "$q pembayaran menunggu dikirim"
+        txtQueueWarn.text = "$q payments waiting to send"
         setDot(dotLog, if (q == 0) R.color.ok else R.color.warn)
-        txtLogInfo.text = if (q == 0) "Semua terkirim" else "$q menunggu dikirim"
+        txtLogInfo.text = if (q == 0) "All sent" else "$q waiting"
     }
 
     private fun renderSettings() {
         val access = hasListenerAccess()
-        if (access) setVal(txtAccessVal, "Aktif", R.color.ok) else setVal(txtAccessVal, "Izinkan", R.color.accent)
-        if (batteryOk()) setVal(txtBatteryVal, "Mati", R.color.ok) else setVal(txtBatteryVal, "Matikan", R.color.accent)
+        if (access) setVal(txtAccessVal, "On", R.color.ok) else setVal(txtAccessVal, "Allow", R.color.accent)
+        if (batteryOk()) setVal(txtBatteryVal, "Off", R.color.ok) else setVal(txtBatteryVal, "Turn off", R.color.accent)
         val showPost = Build.VERSION.SDK_INT >= 33
         rowPost.visibility = vis(showPost)
         linePost.visibility = vis(showPost)
-        if (postAllowed()) setVal(txtPostVal, "Aktif", R.color.ok) else setVal(txtPostVal, "Izinkan", R.color.accent)
+        if (postAllowed()) setVal(txtPostVal, "On", R.color.ok) else setVal(txtPostVal, "Allow", R.color.accent)
 
         if (swPayAlert.isChecked != prefs.payAlert) swPayAlert.isChecked = prefs.payAlert
         if (swSound.isChecked != prefs.sound) swSound.isChecked = prefs.sound
         rowBypass.visibility = vis(prefs.payAlert)
         lineBypass.visibility = vis(prefs.payAlert)
-        if (Alerts.payBypassesDnd(this)) setVal(txtBypassVal, "Aktif", R.color.ok)
-        else setVal(txtBypassVal, "Atur", R.color.accent)
+        if (Alerts.payBypassesDnd(this)) setVal(txtBypassVal, "On", R.color.ok)
+        else setVal(txtBypassVal, "Set up", R.color.accent)
 
         txtDeviceVal.text = prefs.deviceName.ifBlank { "-" }
         val armed = SystemClock.elapsedRealtime() - unpairArmedAt < 4_000
-        txtUnpair.text = if (armed) "Ketuk lagi untuk memutuskan" else "Putuskan HP ini"
+        txtUnpair.text = if (armed) "Tap again to disconnect" else "Disconnect this phone"
     }
 
     private fun renderUpdate() {
         val u = update
         bannerUpdate.visibility = vis(u != null)
-        if (u != null) txtBannerTitle.text = "Versi ${u.name} tersedia"
+        if (u != null) txtBannerTitle.text = "Version ${u.name} available"
         when {
-            checkingUpdate -> setVal(txtVerVal, "Memeriksa", R.color.text2)
-            u != null -> setVal(txtVerVal, "Perbarui", R.color.accent)
-            prefs.lastUpdateCheck > 0 -> setVal(txtVerVal, "Terbaru", R.color.ok)
-            else -> setVal(txtVerVal, "Cek", R.color.accent)
+            checkingUpdate -> setVal(txtVerVal, "Checking", R.color.text2)
+            u != null -> setVal(txtVerVal, "Update", R.color.accent)
+            prefs.lastUpdateCheck > 0 -> setVal(txtVerVal, "Latest", R.color.ok)
+            else -> setVal(txtVerVal, "Check", R.color.accent)
         }
     }
 
@@ -609,16 +650,25 @@ class MainActivity : AppCompatActivity() {
         feedLoading = true
         feedAt = SystemClock.elapsedRealtime()
         val days = prefs.feedDays
+        val project = prefs.project
         thread(name = "feed") {
-            val r = Api.feed(prefs.serverUrl, prefs.token, days)
+            val r = Api.feed(prefs.serverUrl, prefs.token, days, project)
             runOnUiThread {
                 feedLoading = false
                 if (isFinishing || isDestroyed) return@runOnUiThread
+                if (project != prefs.project) {   // merchant diganti saat memuat: ambil ulang
+                    loadFeed(force = true)
+                    return@runOnUiThread
+                }
                 val js = r.json
                 when {
                     js != null -> {
                         feed = js
                         feedError = ""
+                        merchants = js.optJSONArray("merchants")
+                        // merchant yang dipilih sudah tidak ada / bukan milik HP ini: kembali ke semua
+                        if (js.has("project") && js.optInt("project") != prefs.project) prefs.project = js.optInt("project")
+                        renderTop()
                         // Nama QRIS yang dipantau HP ini (bisa bertambah, mis. "Varo Store + PRIA SOLO")
                         js.optString("merchant").takeIf { it.isNotBlank() && it != prefs.merchant }?.let {
                             prefs.merchant = it
@@ -632,11 +682,123 @@ class MainActivity : AppCompatActivity() {
                         render()
                         return@runOnUiThread
                     }
-                    else -> feedError = if (r.code == -1) "Offline" else "Server sibuk"
+                    else -> feedError = if (r.code == -1) "Offline" else "Server busy"
                 }
                 renderFeed()
             }
         }
+    }
+
+    // ── merchant: bar atas + lembar pilih merchant ──────────────────────
+    private fun qrisLine(m: JSONObject): String =
+        listOf(m.str("qris"), Prefs.providerLabel(m.str("provider"))).filter { it.isNotBlank() }.joinToString(" · ")
+
+    private fun selectedMerchant(): JSONObject? {
+        val list = merchants ?: return null
+        if (list.length() == 1) return list.getJSONObject(0)
+        for (i in 0 until list.length()) {
+            val m = list.getJSONObject(i)
+            if (m.optInt("id") == prefs.project) return m
+        }
+        return null
+    }
+
+    private fun renderTop() {
+        val n = merchants?.length() ?: 0
+        val sel = selectedMerchant()
+        val device = prefs.deviceName.ifBlank { "This phone" }
+        when {
+            sel != null -> {
+                txtTopTitle.text = sel.str("name")
+                txtTopSub.text = qrisLine(sel).ifBlank { device }
+            }
+            n > 1 -> {
+                txtTopTitle.text = "All merchants"
+                txtTopSub.text = "$n merchants · $device"
+            }
+            else -> {
+                txtTopTitle.text = "VaroPay"
+                txtTopSub.text = listOf(prefs.merchant, prefs.deviceName).filter { it.isNotBlank() }.joinToString(" · ")
+            }
+        }
+        val initial = sel?.str("name")?.trim()?.firstOrNull()?.uppercaseChar()
+        txtTopInitial.text = initial?.toString().orEmpty()
+        txtTopInitial.visibility = vis(initial != null)
+        icTopLogo.visibility = vis(initial == null)
+        icTopChevron.visibility = vis(n > 1)
+        txtTodayCap.text = if (sel != null && n > 1) "Today · ${sel.str("name")}" else "Today"
+        if (sel != null) topAvatar.background = Ui.avatar(mColor(sel))
+        else topAvatar.setBackgroundResource(R.drawable.bg_logo)
+        Ui.font(txtTopTitle)
+        Ui.font(txtTodayCap)
+        Ui.font(txtTopInitial)
+    }
+
+    private fun showMerchantSheet() {
+        val list = merchants ?: return
+        listMerchants.removeAllViews()
+        var all = 0L
+        for (i in 0 until list.length()) all += list.getJSONObject(i).optJSONObject("today")?.optLong("total") ?: 0L
+        listMerchants.addView(merchantRow(0, "All merchants", "${list.length()} merchants combined", all, null))
+        for (i in 0 until list.length()) {
+            val m = list.getJSONObject(i)
+            listMerchants.addView(merchantRow(m.optInt("id"), m.str("name"), qrisLine(m),
+                m.optJSONObject("today")?.optLong("total") ?: 0L, mColor(m)))
+        }
+        sheetMerchant.animate().cancel()
+        sheetMerchantCard.animate().cancel()
+        sheetMerchant.alpha = 0f
+        sheetMerchant.visibility = View.VISIBLE
+        sheetMerchantCard.translationY = dp(360).toFloat()
+        sheetMerchant.animate().alpha(1f).setDuration(170).start()
+        sheetMerchantCard.animate().translationY(0f).setDuration(280)
+            .setInterpolator(DecelerateInterpolator(2.2f)).start()
+    }
+
+    private fun hideMerchantSheet() {
+        if (sheetMerchant.visibility != View.VISIBLE) return
+        sheetMerchantCard.animate().translationY(sheetMerchantCard.height.toFloat()).setDuration(200).start()
+        sheetMerchant.animate().alpha(0f).setDuration(200).withEndAction {
+            sheetMerchant.visibility = View.GONE
+            sheetMerchant.alpha = 1f
+        }.start()
+    }
+
+    /** mc = warna merchant (null = baris "All merchants"). */
+    private fun merchantRow(id: Int, name: String, meta: String, today: Long, mc: Int?): View {
+        val v = layoutInflater.inflate(R.layout.item_merchant, listMerchants, false)
+        val chosen = id == prefs.project
+        v.setBackgroundResource(if (chosen) R.drawable.bg_card_sel else R.drawable.bg_card)
+        v.findViewById<TextView>(R.id.mName).text = name
+        v.findViewById<TextView>(R.id.mMeta).text = meta
+        v.findViewById<TextView>(R.id.mToday).text = Alerts.money(today)
+        val ini = v.findViewById<TextView>(R.id.mInitial)
+        if (mc != null) {
+            ini.text = name.trim().take(1).uppercase()
+            (ini.parent as View).background = Ui.avatar(mc)
+        } else {
+            ini.visibility = View.GONE
+            v.findViewById<View>(R.id.mIcon).visibility = View.VISIBLE
+        }
+        v.findViewById<ImageView>(R.id.mCheck).apply {
+            imageTintList = ColorStateList.valueOf(color(R.color.accent))
+            visibility = if (chosen) View.VISIBLE else View.INVISIBLE
+        }
+        v.tap { pickMerchant(id) }
+        Ui.font(v)
+        return v
+    }
+
+    private fun pickMerchant(id: Int) {
+        hideMerchantSheet()
+        if (id == prefs.project) return
+        prefs.project = id
+        prefs.feedCache = ""
+        feed = null                 // jangan tampilkan angka merchant lain sambil memuat
+        feedError = ""
+        renderTop()
+        renderFeed()
+        loadFeed(force = true)
     }
 
     private fun renderFeed() {
@@ -646,7 +808,7 @@ class MainActivity : AppCompatActivity() {
         txtTodayCount.text = (today?.optInt("count") ?: 0).toString()
         val pending = f?.optJSONObject("pending")?.optInt("count") ?: 0
         txtPendingLine.visibility = vis(pending > 0)
-        txtPendingLine.text = "$pending tagihan menunggu bayar"
+        txtPendingLine.text = "$pending invoices awaiting payment"
 
         listRecent.removeAllViews()
         val pays = f?.optJSONArray("payments")
@@ -655,7 +817,7 @@ class MainActivity : AppCompatActivity() {
         txtRecentEmpty.visibility = vis(f != null && n == 0)
 
         txtFeedState.visibility = vis(feedError.isNotEmpty())
-        txtFeedState.text = if (feedOkAt > 0) "$feedError · data jam ${fmtTime.format(Date(feedOkAt))}" else feedError
+        txtFeedState.text = if (feedOkAt > 0) "$feedError · as of ${fmtTime.format(Date(feedOkAt))}" else feedError
         renderTx()
     }
 
@@ -663,7 +825,7 @@ class MainActivity : AppCompatActivity() {
         val f = feed
         listTx.removeAllViews()
         if (f == null) {
-            txtTxTotal.text = if (feedError.isNotEmpty()) feedError else "Memuat"
+            txtTxTotal.text = if (feedError.isNotEmpty()) feedError else "Loading"
             txtTxCount.text = ""
             txtTxEmpty.visibility = View.GONE
             return
@@ -672,9 +834,9 @@ class MainActivity : AppCompatActivity() {
             val arr = f.optJSONArray("payments") ?: JSONArray()
             val period = f.optJSONObject("period")
             txtTxTotal.text = Alerts.money(period?.optLong("total") ?: 0L)
-            txtTxCount.text = "${period?.optInt("count") ?: arr.length()} transaksi"
+            txtTxCount.text = "${period?.optInt("count") ?: arr.length()} payments"
             for (i in 0 until arr.length()) listTx.addView(payRow(listTx, arr.getJSONObject(i)))
-            txtTxEmpty.text = "Belum ada uang masuk"
+            txtTxEmpty.text = "No money in yet"
             txtTxEmpty.visibility = vis(arr.length() == 0)
         } else {
             val arr = f.optJSONArray("invoices") ?: JSONArray()
@@ -685,15 +847,15 @@ class MainActivity : AppCompatActivity() {
                 if (o.str("status") == "paid") { paid++; paidSum += o.optLong("amount") }
             }
             txtTxTotal.text = Alerts.money(paidSum)
-            txtTxCount.text = "$paid dari ${arr.length()} lunas"
+            txtTxCount.text = "$paid of ${arr.length()} paid"
             for (i in 0 until arr.length()) listTx.addView(invRow(listTx, arr.getJSONObject(i)))
-            txtTxEmpty.text = "Belum ada tagihan"
+            txtTxEmpty.text = "No invoices yet"
             txtTxEmpty.visibility = vis(arr.length() == 0)
         }
     }
 
     /** Isi satu baris; ketuk baris untuk membuka / menutup detail. */
-    private fun fillRow(v: View, amount: Long, state: String, @ColorRes c: Int, meta: String, detail: String) {
+    private fun fillRow(v: View, amount: Long, state: String, @ColorRes c: Int, meta: CharSequence, detail: String) {
         v.findViewById<TextView>(R.id.txAmount).text = Alerts.money(amount)
         setDot(v.findViewById(R.id.txDot), c)
         v.findViewById<TextView>(R.id.txState).apply { text = state; setTextColor(color(c)) }
@@ -701,20 +863,20 @@ class MainActivity : AppCompatActivity() {
         val d = v.findViewById<TextView>(R.id.txDetail)
         d.text = detail
         v.tap { if (detail.isNotBlank()) d.visibility = vis(d.visibility != View.VISIBLE) }
-        Ui.mono(v)
+        Ui.font(v)
     }
 
     private fun payRow(parent: LinearLayout, o: JSONObject): View {
         val v = layoutInflater.inflate(R.layout.item_tx, parent, false)
         val matched = o.flag("matched")
         val detail = listOf(
-            o.str("ref").takeIf { it.isNotBlank() }?.let { "Kode   $it" },
+            o.str("ref").takeIf { it.isNotBlank() }?.let { "Ref    $it" },
             o.str("description").takeIf { it.isNotBlank() },
-            if (!matched) "Tidak cocok dengan tagihan mana pun" else null,
+            if (!matched) "Did not match any invoice" else null,
         ).filterNotNull().joinToString("\n")
         fillRow(v, o.optLong("amount"),
-            if (matched) "Lunas" else "Tanpa tagihan", if (matched) R.color.ok else R.color.warn,
-            "${merchantOf(o)}${Prefs.providerLabel(o.str("provider"))} · ${whenText(secToMs(o, "received_at"))}", detail)
+            if (matched) "Paid" else "Unmatched", if (matched) R.color.ok else R.color.warn,
+            metaOf(o, "${Prefs.providerLabel(o.str("provider"))} · ${whenText(secToMs(o, "received_at"))}"), detail)
         return v
     }
 
@@ -722,19 +884,19 @@ class MainActivity : AppCompatActivity() {
         val v = layoutInflater.inflate(R.layout.item_tx, parent, false)
         val status = o.str("status")
         val (label, c) = when (status) {
-            "paid" -> "Lunas" to R.color.ok
-            "pending" -> "Menunggu" to R.color.warn
-            "expired" -> "Kedaluwarsa" to R.color.text3
-            "cancelled", "canceled" -> "Batal" to R.color.text3
+            "paid" -> "Paid" to R.color.ok
+            "pending" -> "Pending" to R.color.warn
+            "expired" -> "Expired" to R.color.text3
+            "cancelled", "canceled" -> "Cancelled" to R.color.text3
             else -> status.ifBlank { "-" } to R.color.text3
         }
         val paidAt = secToMs(o, "paid_at")
         val detail = listOf(
-            o.str("ref").takeIf { it.isNotBlank() }?.let { "Kode   $it" },
-            if (status == "paid" && paidAt > 0) "Dibayar ${whenText(paidAt)}" else null,
+            o.str("ref").takeIf { it.isNotBlank() }?.let { "Ref    $it" },
+            if (status == "paid" && paidAt > 0) "Paid ${whenText(paidAt)}" else null,
             o.str("description").takeIf { it.isNotBlank() },
         ).filterNotNull().joinToString("\n")
-        fillRow(v, o.optLong("amount"), label, c, merchantOf(o) + whenText(secToMs(o, "created_at")), detail)
+        fillRow(v, o.optLong("amount"), label, c, metaOf(o, whenText(secToMs(o, "created_at"))), detail)
         return v
     }
 
@@ -750,9 +912,9 @@ class MainActivity : AppCompatActivity() {
     private fun logRow(parent: LinearLayout, e: LogEntry): View {
         val v = layoutInflater.inflate(R.layout.item_log, parent, false)
         val (label, c) = when (e.status) {
-            Store.SENT -> "terkirim" to R.color.ok
-            Store.QUEUED -> "antre" to R.color.warn
-            else -> "gagal" to R.color.bad
+            Store.SENT -> "sent" to R.color.ok
+            Store.QUEUED -> "queued" to R.color.warn
+            else -> "failed" to R.color.bad
         }
         v.findViewById<TextView>(R.id.line1).text = "${Prefs.appLabel(e.pkg)} · ${whenText(e.ts)}"
         setDot(v.findViewById(R.id.dot), c)
@@ -761,7 +923,7 @@ class MainActivity : AppCompatActivity() {
         val d = v.findViewById<TextView>(R.id.line3)
         d.text = listOf(e.snippet, e.reason).filter { it.isNotBlank() }.joinToString("\n\n")
         v.tap { d.visibility = vis(d.visibility != View.VISIBLE) }
-        Ui.mono(v)
+        Ui.font(v)
         return v
     }
 
@@ -769,13 +931,13 @@ class MainActivity : AppCompatActivity() {
         val now = SystemClock.elapsedRealtime()
         if (now - clearArmedAt > 4_000) {
             clearArmedAt = now
-            btnClearLog.text = "Yakin?"
-            btnClearLog.postDelayed({ if (!isDestroyed) btnClearLog.text = "Hapus" }, 4_000)
+            btnClearLog.text = "Sure?"
+            btnClearLog.postDelayed({ if (!isDestroyed) btnClearLog.text = "Clear" }, 4_000)
             return
         }
         clearArmedAt = 0L
         Store.clearLog(this)
-        btnClearLog.text = "Hapus"
+        btnClearLog.text = "Clear"
         renderLog()
     }
 
@@ -849,8 +1011,8 @@ class MainActivity : AppCompatActivity() {
                 renderUpdate()
                 when {
                     info != null && sheetShownFor != info.code -> showSheet()
-                    manual && !reached -> toast("Tidak bisa memeriksa, cek internet")
-                    manual -> toast("Sudah versi terbaru")
+                    manual && !reached -> toast("Couldn't check. Check your connection")
+                    manual -> toast("You're on the latest version")
                 }
             }
         }
@@ -859,14 +1021,14 @@ class MainActivity : AppCompatActivity() {
     private fun showSheet() {
         val info = update ?: return
         sheetShownFor = info.code
-        txtSheetTitle.text = "Versi ${info.name}"
-        txtSheetSub.text = "${mb(info.size)} · sambungan tetap aman"
+        txtSheetTitle.text = "Version ${info.name}"
+        txtSheetSub.text = "${mb(info.size)} · your connection stays intact"
         if (!updating) {
             progUpdate.visibility = View.GONE
             txtSheetState.visibility = View.GONE
             btnSheetUpdate.isEnabled = true
             btnSheetLater.isEnabled = true
-            btnSheetUpdate.text = "Perbarui"
+            btnSheetUpdate.text = "Update"
         }
         sheetUpdate.visibility = View.VISIBLE
     }
@@ -887,8 +1049,8 @@ class MainActivity : AppCompatActivity() {
         showSheet()
         if (!Updater.canInstall(this)) {
             installAfterPermission = true
-            setSheetState("Sekali saja: izinkan pemasangan untuk QRIS Notif, lalu kembali", R.color.warn)
-            btnSheetUpdate.text = "Buka izin"
+            setSheetState("One time only: allow installs for QRIS Notif, then come back", R.color.warn)
+            btnSheetUpdate.text = "Open settings"
             runCatching {
                 startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
             }
@@ -897,22 +1059,22 @@ class MainActivity : AppCompatActivity() {
         updating = true
         btnSheetUpdate.isEnabled = false
         btnSheetLater.isEnabled = false
-        btnSheetUpdate.text = "Memperbarui"
+        btnSheetUpdate.text = "Updating"
         progUpdate.setProgressCompat(0, false)
         progUpdate.visibility = View.VISIBLE
-        setSheetState("Mengunduh", R.color.text2)
+        setSheetState("Downloading", R.color.text2)
         thread(name = "unduh-pembaruan") {
             try {
                 val apk = Updater.download(applicationContext, info) { pct ->
                     runOnUiThread {
                         progUpdate.setProgressCompat(pct, true)
-                        txtSheetState.text = "Mengunduh $pct%"
+                        txtSheetState.text = "Downloading $pct%"
                     }
                 }
-                runOnUiThread { setSheetState("Memasang", R.color.text2) }
+                runOnUiThread { setSheetState("Installing", R.color.text2) }
                 Updater.install(applicationContext, apk)
             } catch (e: Exception) {
-                val msg = if (e is UpdateError) e.message.orEmpty() else "Gagal mengunduh, cek internet"
+                val msg = if (e is UpdateError) e.message.orEmpty() else "Download failed. Check your connection"
                 runOnUiThread { updateFailed(msg) }
             }
         }
@@ -923,7 +1085,7 @@ class MainActivity : AppCompatActivity() {
         progUpdate.visibility = View.GONE
         btnSheetUpdate.isEnabled = true
         btnSheetLater.isEnabled = true
-        btnSheetUpdate.text = "Coba lagi"
+        btnSheetUpdate.text = "Try again"
         setSheetState(msg, R.color.bad)
     }
 
@@ -932,7 +1094,7 @@ class MainActivity : AppCompatActivity() {
         if (isFinishing || isDestroyed) return
         Updater.pendingConfirm?.let { Updater.pendingConfirm = null; runCatching { startActivity(it) } }
         if (sheetUpdate.visibility != View.VISIBLE && update != null) showSheet()
-        val ok = msg.startsWith("Terpasang")
+        val ok = msg.startsWith("Installed")
         if (ok) Sfx.done(this)
         if (done && !ok) updateFailed(msg) else setSheetState(msg, if (ok) R.color.ok else R.color.text2)
     }
@@ -941,7 +1103,7 @@ class MainActivity : AppCompatActivity() {
     private fun openBot() {
         runCatching {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/varopay_bot?start=sambung")))
-        }.onFailure { toast("Telegram tidak ditemukan") }
+        }.onFailure { toast("Telegram is not installed") }
     }
 
     private fun showPairResult(msg: String, @ColorRes c: Int) {
@@ -962,12 +1124,12 @@ class MainActivity : AppCompatActivity() {
     private fun doPair() {
         val code = inpCode.text.toString().uppercase().filter { it in CODE_CHARS }
         if (code.length != 8) {
-            showPairResult("Kode 8 huruf, contoh ABCD-EFGH", R.color.bad)
+            showPairResult("8-letter code, e.g. ABCD-EFGH", R.color.bad)
             return
         }
         getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(inpCode.windowToken, 0)
         btnPair.isEnabled = false
-        btnPair.text = "Menyambungkan"
+        btnPair.text = "Connecting"
         txtPairResult.visibility = View.GONE
         val name = deviceLabel()
         val model = "${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE}".trim()
@@ -976,7 +1138,7 @@ class MainActivity : AppCompatActivity() {
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 btnPair.isEnabled = true
-                btnPair.text = "Sambungkan"
+                btnPair.text = "Connect"
                 if (!r.ok) {
                     showPairResult(r.error.replaceFirstChar { it.uppercase() }, R.color.bad)
                     return@runOnUiThread
@@ -1028,8 +1190,8 @@ class MainActivity : AppCompatActivity() {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 when (code) {
                     200 -> { setVal(txtTestVal, "$ms ms", R.color.ok); Sfx.done(this) }
-                    401 -> { setVal(txtTestVal, "Dicabut", R.color.bad); toast("HP ini dicabut, sambungkan ulang") }
-                    -1 -> { setVal(txtTestVal, "Offline", R.color.bad); toast("Tidak bisa menghubungi server") }
+                    401 -> { setVal(txtTestVal, "Removed", R.color.bad); toast("This phone was removed. Connect again") }
+                    -1 -> { setVal(txtTestVal, "Offline", R.color.bad); toast("Can't reach the server") }
                     else -> setVal(txtTestVal, "HTTP $code", R.color.warn)
                 }
                 render()
@@ -1053,7 +1215,7 @@ class MainActivity : AppCompatActivity() {
             if (runCatching { startActivity(detail) }.isSuccess) return
         }
         startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
-        toast("Pilih QRIS Notif, lalu aktifkan")
+        toast("Choose QRIS Notif, then turn it on")
     }
 
     private fun openAppNotificationSettings() {
@@ -1084,7 +1246,7 @@ class MainActivity : AppCompatActivity() {
             .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
             .putExtra(Settings.EXTRA_CHANNEL_ID, Alerts.CH_PAY)
         runCatching { startActivity(channel) }.onFailure { openAppNotificationSettings() }
-        toast("Aktifkan \"Abaikan Jangan Ganggu\"")
+        toast("Turn on \"Override Do Not Disturb\"")
     }
 
     /** Pengaturan tambahan yang sering mematikan aplikasi latar belakang, per merek HP. */
@@ -1092,19 +1254,19 @@ class MainActivity : AppCompatActivity() {
         val m = Build.MANUFACTURER.lowercase()
         return when {
             "xiaomi" in m || "redmi" in m || "poco" in m ->
-                "Info aplikasi → Mulai otomatis: aktifkan\nPenghemat baterai → Tanpa batasan\nKunci aplikasi di layar Recent"
+                "App info → Autostart: on\nBattery saver → No restrictions\nLock the app in Recents"
             "oppo" in m || "realme" in m || "oneplus" in m ->
-                "Info aplikasi → Penggunaan baterai:\nizinkan aktivitas latar belakang dan mulai otomatis\nKunci aplikasi di layar Recent"
+                "App info → Battery usage:\nallow background activity and auto launch\nLock the app in Recents"
             "vivo" in m || "iqoo" in m ->
-                "Info aplikasi → Baterai:\nizinkan konsumsi daya tinggi di latar belakang\nAktifkan Mulai otomatis"
+                "App info → Battery:\nallow high background power use\nTurn on Autostart"
             "samsung" in m ->
-                "Info aplikasi → Baterai → Tidak dibatasi\nPastikan tidak masuk daftar Aplikasi tidur"
+                "App info → Battery → Unrestricted\nMake sure it is not in Sleeping apps"
             "huawei" in m || "honor" in m ->
-                "Baterai → Peluncuran aplikasi → QRIS Notif:\nmatikan Kelola otomatis, aktifkan ketiga pilihan"
+                "Battery → App launch → QRIS Notif:\nturn off Manage automatically, enable all three"
             "infinix" in m || "tecno" in m || "itel" in m ->
-                "Info aplikasi → Baterai: matikan pembatasan\nPhone Master: izinkan Mulai otomatis"
+                "App info → Battery: remove restrictions\nPhone Master: allow Autostart"
             else ->
-                "Info aplikasi → Baterai → Tidak dibatasi\nIzinkan berjalan di latar belakang"
+                "App info → Battery → Unrestricted\nAllow running in the background"
         }
     }
 
@@ -1117,7 +1279,7 @@ class MainActivity : AppCompatActivity() {
         all.forEach { (pkg, label) ->
             packagesBox.addView(MaterialCheckBox(this).apply {
                 text = if (label == pkg) appName(pkg) else label
-                typeface = Typeface.MONOSPACE
+                typeface = Ui.regular(context)
                 textSize = 14f
                 setTextColor(color(R.color.text))
                 isChecked = pkg in checked
@@ -1140,12 +1302,12 @@ class MainActivity : AppCompatActivity() {
         val watched = prefs.packages
         val items = prefs.recentApps().filter { it.first !in watched && it.first != packageName }
         txtRecentCap.text = if (items.isEmpty())
-            "Belum ada. Biarkan aplikasi pembayarannya mengirim notifikasi, lalu buka lagi di sini."
-        else "Baru memberi notifikasi, centang untuk memantau"
+            "Nothing yet. Let the payment app send a notification, then come back here."
+        else "Recently notified, tick to watch"
         items.forEach { (pkg, ts) ->
             recentApps.addView(MaterialCheckBox(this).apply {
                 text = "${appName(pkg)}  ·  ${whenText(ts)}"
-                typeface = Typeface.MONOSPACE
+                typeface = Ui.regular(context)
                 textSize = 14f
                 setTextColor(color(R.color.text))
                 setOnCheckedChangeListener { v, on ->
@@ -1155,7 +1317,7 @@ class MainActivity : AppCompatActivity() {
                     prefs.packages = prefs.packages + pkg
                     buildPackageList()
                     renderRecentApps()
-                    toast("${appName(pkg)} dipantau")
+                    toast("Watching ${appName(pkg)}")
                 }
             })
         }
@@ -1164,7 +1326,7 @@ class MainActivity : AppCompatActivity() {
     private fun addCustomPackage() {
         val pkg = customPkg.text.toString().trim()
         if (!Regex("^[a-zA-Z][\\w]*(\\.[a-zA-Z_][\\w]*)+$").matches(pkg)) {
-            toast("Contoh: com.contoh.app")
+            toast("Example: com.example.app")
             return
         }
         prefs.customPackages = prefs.customPackages + pkg

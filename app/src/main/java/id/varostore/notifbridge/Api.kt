@@ -97,7 +97,7 @@ object Api {
                         ref = js.optString("invoice"),
                     )
                     // Token ditolak (HP dicabut): tetap di antrean, terkirim lagi setelah disambung ulang
-                    resp.code == 401 -> SendResult(false, true, "HP ini tidak lagi terdaftar di server", unauthorized = true)
+                    resp.code == 401 -> SendResult(false, true, "This phone is no longer registered", unauthorized = true)
                     // Body ditolak permanen (mis. teks kosong): tidak ada gunanya diulang
                     resp.code in 400..499 && resp.code != 429 -> SendResult(false, false,
                         js?.optString("error")?.ifBlank { null } ?: "HTTP ${resp.code}")
@@ -128,10 +128,11 @@ object Api {
         }
     }
 
-    /** GET {server}/notif/feed?days=N: ringkasan + uang masuk + tagihan toko ini. */
-    fun feed(server: String, token: String, days: Int): FeedResult {
+    /** GET {server}/notif/feed?days=N&project=M: ringkasan + uang masuk + tagihan
+     *  (project 0 = semua merchant di QRIS HP ini). */
+    fun feed(server: String, token: String, days: Int, project: Int = 0): FeedResult {
         val req = Request.Builder()
-            .url("$server/notif/feed?days=$days")
+            .url("$server/notif/feed?days=$days&project=$project")
             .header("X-Notif-Token", token)
             .get()
             .build()
@@ -183,7 +184,7 @@ object Api {
                 }
             }
         } catch (e: Exception) {
-            PairResult(false, error = "Tidak bisa menghubungi server. Cek internet lalu coba lagi.")
+            PairResult(false, error = "Can't reach the server. Check your connection and try again.")
         }
     }
 
@@ -195,9 +196,9 @@ object Api {
     }
 
     private fun describe(js: JSONObject): String {
-        if (!js.optBoolean("processed")) return js.optString("reason", "diterima server")
+        if (!js.optBoolean("processed")) return js.optString("reason", "received by server")
         val amount = js.optLong("amount")
         return if (js.optBoolean("matched")) "Rp$amount · ${js.optString("invoice")} ${js.optString("status")}".trim()
-        else "Rp$amount · belum ada tagihan cocok"
+        else "Rp$amount · no matching invoice"
     }
 }

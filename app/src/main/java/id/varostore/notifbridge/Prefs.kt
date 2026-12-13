@@ -92,6 +92,11 @@ class Prefs(context: Context) {
         get() = sp.getString(KEY_FEED, "").orEmpty()
         set(v) = sp.edit().putString(KEY_FEED, v).apply()
 
+    /** Merchant yang dipilih di bar atas (0 = semua merchant di QRIS HP ini). */
+    var project: Int
+        get() = sp.getInt(KEY_PROJECT, 0)
+        set(v) = sp.edit().putInt(KEY_PROJECT, v).apply()
+
     /** Rentang menu Transaksi: 1, 7, atau 30 hari. */
     var feedDays: Int
         get() = sp.getInt(KEY_FEED_DAYS, 7)
@@ -146,6 +151,7 @@ class Prefs(context: Context) {
         private const val KEY_PAY_ALERT = "pay_alert"
         private const val KEY_SOUND = "sound"
         private const val KEY_RECENT = "recent_apps"
+        private const val KEY_PROJECT = "project"
         private const val KEY_FEED = "feed_cache"
         private const val KEY_FEED_DAYS = "feed_days"
         private const val KEY_LATEST_CODE = "latest_code"

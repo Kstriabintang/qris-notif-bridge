@@ -12,6 +12,7 @@ class NotifListener : NotificationListenerService() {
     private val worker = Executors.newSingleThreadExecutor()   // simpan ke antrean (cepat)
     private val sender = Executors.newSingleThreadExecutor()   // kirim (bisa menunggu jaringan)
     private val seen = HashMap<Int, Long>()   // hash(key+text) -> waktu terakhir
+    private val noted = HashMap<String, Long>()   // paket -> terakhir dicatat sebagai "baru memberi notifikasi"
 
     override fun onListenerConnected() {
         connected = true
@@ -23,8 +24,9 @@ class NotifListener : NotificationListenerService() {
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         val prefs = Prefs(this)
-        if (!prefs.enabled) return
         val pkg = sbn.packageName ?: return
+        if (pkg != packageName && !sbn.isOngoing) noteRecent(prefs, pkg)
+        if (!prefs.enabled) return
         if (pkg == packageName || pkg !in prefs.packages) return
         val n = sbn.notification ?: return
         if (sbn.isOngoing || n.flags and Notification.FLAG_ONGOING_EVENT != 0) return
@@ -49,6 +51,18 @@ class NotifListener : NotificationListenerService() {
             // tetap langsung masuk antrean dan ikut terkirim oleh putaran yang sedang jalan.
             sender.execute { Sender.flush(this) }
         }
+    }
+
+    /** Catat aplikasi yang memberi notifikasi (paling sering sekali per menit per aplikasi),
+     *  untuk daftar "baru memberi notifikasi" di Setelan. */
+    private fun noteRecent(prefs: Prefs, pkg: String) {
+        if (pkg == "android" || pkg.startsWith("com.android.")) return
+        val now = System.currentTimeMillis()
+        synchronized(noted) {
+            if (now - (noted[pkg] ?: 0L) < 60_000L) return
+            noted[pkg] = now
+        }
+        prefs.noteRecentApp(pkg)
     }
 
     /** Abaikan notifikasi yang sama (key + teks) dalam 60 detik. */

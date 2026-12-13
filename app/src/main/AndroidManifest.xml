@@ -18,6 +18,14 @@
       - hanya HTTPS (network_security_config: HTTP biasa ditolak, hanya sertifikat sistem)
       - data aplikasi tidak ikut backup / pindah HP (token tetap di HP ini saja)
     -->
+    <!-- Agar nama aplikasi (mis. "Shopee") bisa ditampilkan di daftar "baru memberi notifikasi". -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
     <application
         android:name=".App"
         android:allowBackup="false"

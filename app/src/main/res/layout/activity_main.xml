@@ -813,10 +813,32 @@
                             android:id="@+id/boxAddPkg"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal"
+                            android:orientation="vertical"
                             android:paddingBottom="10dp"
                             android:visibility="gone">
+
+                        <TextView
+                            android:id="@+id/txtRecentCap"
+                            style="@style/T"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:paddingTop="2dp"
+                            android:text="Baru memberi notifikasi"
+                            android:textColor="@color/text3"
+                            android:textSize="12sp" />
+
+                        <LinearLayout
+                            android:id="@+id/recentApps"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:paddingBottom="6dp" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
 
                             <EditText
                                 android:id="@+id/customPkg"
@@ -838,6 +860,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="8dp"
                                 android:text="Tambah" />
+                        </LinearLayout>
                         </LinearLayout>
                     </LinearLayout>
 

@@ -40,6 +40,18 @@ class Prefs(context: Context) {
         get() = sp.getString(KEY_MERCHANT, "").orEmpty()
         set(v) = sp.edit().putString(KEY_MERCHANT, v).apply()
 
+    /** Aplikasi yang baru memberi notifikasi (paket, waktu ms), terbaru dulu. Hanya nama paket, tanpa isi. */
+    fun recentApps(): List<Pair<String, Long>> =
+        sp.getString(KEY_RECENT, "").orEmpty().split(",").mapNotNull { e ->
+            val parts = e.split("|")
+            if (parts.size == 2 && parts[0].isNotBlank()) parts[0] to (parts[1].toLongOrNull() ?: 0L) else null
+        }
+
+    fun noteRecentApp(pkg: String) {
+        val list = (listOf(pkg to System.currentTimeMillis()) + recentApps().filter { it.first != pkg }).take(15)
+        sp.edit().putString(KEY_RECENT, list.joinToString(",") { "${it.first}|${it.second}" }).apply()
+    }
+
     /** True setelah tombol "Mulai" ditekan, false setelah "Berhenti". */
     var enabled: Boolean
         get() = sp.getBoolean(KEY_ENABLED, false)
@@ -133,6 +145,7 @@ class Prefs(context: Context) {
         private const val KEY_BEAT = "last_beat"
         private const val KEY_PAY_ALERT = "pay_alert"
         private const val KEY_SOUND = "sound"
+        private const val KEY_RECENT = "recent_apps"
         private const val KEY_FEED = "feed_cache"
         private const val KEY_FEED_DAYS = "feed_days"
         private const val KEY_LATEST_CODE = "latest_code"

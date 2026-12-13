@@ -76,7 +76,7 @@ jobs:
       - name: Siapkan file
         run: |
           mkdir -p out
-          VER="1.4.${{ github.run_number }}"
+          VER="1.5.${{ github.run_number }}"
           echo "VER=$VER" >> "$GITHUB_ENV"
           if [ "$SIGNED" = "1" ]; then
             cp app/build/outputs/apk/release/app-release.apk "out/qris-notif-bridge-v$VER.apk"

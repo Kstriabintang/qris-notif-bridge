@@ -169,6 +169,8 @@ class MainActivity : AppCompatActivity() {
     private val packagesBox by lazy { findViewById<LinearLayout>(R.id.packagesBox) }
     private val boxAddPkg by lazy { findViewById<View>(R.id.boxAddPkg) }
     private val customPkg by lazy { findViewById<EditText>(R.id.customPkg) }
+    private val recentApps by lazy { findViewById<LinearLayout>(R.id.recentApps) }
+    private val txtRecentCap by lazy { findViewById<TextView>(R.id.txtRecentCap) }
     private val txtTestVal by lazy { findViewById<TextView>(R.id.txtTestVal) }
     private val txtVerVal by lazy { findViewById<TextView>(R.id.txtVerVal) }
     private val txtDeviceVal by lazy { findViewById<TextView>(R.id.txtDeviceVal) }
@@ -272,7 +274,9 @@ class MainActivity : AppCompatActivity() {
             if (on) Sfx.tap(v)
         }
         findViewById<View>(R.id.rowAddPkg).tap {
-            boxAddPkg.visibility = vis(boxAddPkg.visibility != View.VISIBLE)
+            val show = boxAddPkg.visibility != View.VISIBLE
+            if (show) renderRecentApps()
+            boxAddPkg.visibility = vis(show)
         }
         findViewById<View>(R.id.btnAddPkg).tap { addCustomPackage() }
         findViewById<View>(R.id.rowTest).tap { testSend() }
@@ -615,6 +619,11 @@ class MainActivity : AppCompatActivity() {
                     js != null -> {
                         feed = js
                         feedError = ""
+                        // Nama QRIS yang dipantau HP ini (bisa bertambah, mis. "Varo Store + PRIA SOLO")
+                        js.optString("merchant").takeIf { it.isNotBlank() && it != prefs.merchant }?.let {
+                            prefs.merchant = it
+                            render()
+                        }
                         feedOkAt = System.currentTimeMillis()
                         prefs.feedCache = js.toString()
                     }
@@ -1107,7 +1116,7 @@ class MainActivity : AppCompatActivity() {
         val checked = prefs.packages
         all.forEach { (pkg, label) ->
             packagesBox.addView(MaterialCheckBox(this).apply {
-                text = if (label == pkg) pkg else label
+                text = if (label == pkg) appName(pkg) else label
                 typeface = Typeface.MONOSPACE
                 textSize = 14f
                 setTextColor(color(R.color.text))
@@ -1115,6 +1124,38 @@ class MainActivity : AppCompatActivity() {
                 setOnCheckedChangeListener { v, on ->
                     Sfx.tap(v)
                     prefs.packages = if (on) prefs.packages + pkg else prefs.packages - pkg
+                }
+            })
+        }
+    }
+
+    /** Nama aplikasi di HP (mis. "Shopee"), atau nama paketnya bila tidak terbaca. */
+    private fun appName(pkg: String): String = runCatching {
+        packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString()
+    }.getOrNull()?.takeIf { it.isNotBlank() } ?: Prefs.appLabel(pkg)
+
+    /** Aplikasi yang baru memberi notifikasi tapi belum dipantau: ketuk untuk memantau. */
+    private fun renderRecentApps() {
+        recentApps.removeAllViews()
+        val watched = prefs.packages
+        val items = prefs.recentApps().filter { it.first !in watched && it.first != packageName }
+        txtRecentCap.text = if (items.isEmpty())
+            "Belum ada. Biarkan aplikasi pembayarannya mengirim notifikasi, lalu buka lagi di sini."
+        else "Baru memberi notifikasi, centang untuk memantau"
+        items.forEach { (pkg, ts) ->
+            recentApps.addView(MaterialCheckBox(this).apply {
+                text = "${appName(pkg)}  ·  ${whenText(ts)}"
+                typeface = Typeface.MONOSPACE
+                textSize = 14f
+                setTextColor(color(R.color.text))
+                setOnCheckedChangeListener { v, on ->
+                    if (!on) return@setOnCheckedChangeListener
+                    Sfx.tap(v)
+                    if (pkg !in Prefs.DEFAULT_PACKAGES) prefs.customPackages = prefs.customPackages + pkg
+                    prefs.packages = prefs.packages + pkg
+                    buildPackageList()
+                    renderRecentApps()
+                    toast("${appName(pkg)} dipantau")
                 }
             })
         }

@@ -14,6 +14,25 @@ data class SendResult(
     val retry: Boolean,
     val message: String,
     val unauthorized: Boolean = false,
+    val processed: Boolean = false,   // server mengenali ini sebagai pembayaran
+    val amount: Long = 0,
+    val matched: Boolean = false,     // cocok dengan tagihan
+    val ref: String = "",
+)
+
+/** Jawaban detak: kode HTTP (-1 = tidak ada jaringan) + versi aplikasi terbaru di server. */
+data class Beat(val code: Int, val updateCode: Int = 0, val updateName: String = "")
+
+/** Data menu Transaksi. code: HTTP, -1 = tidak ada jaringan. */
+data class FeedResult(val code: Int, val json: JSONObject? = null)
+
+/** Rilis APK terbaru (dari server, bersumber GitHub Releases). */
+data class UpdateInfo(
+    val code: Int,
+    val name: String,
+    val url: String,
+    val sha256: String,
+    val size: Long,
 )
 
 /** Hasil tukar kode sambung. */
@@ -70,7 +89,13 @@ object Api {
                 val raw = resp.body?.string().orEmpty()
                 val js = runCatching { JSONObject(raw) }.getOrNull()
                 when {
-                    resp.code == 200 && js?.optBoolean("ok") == true -> SendResult(true, false, describe(js))
+                    resp.code == 200 && js?.optBoolean("ok") == true -> SendResult(
+                        true, false, describe(js),
+                        processed = js.optBoolean("processed"),
+                        amount = js.optLong("amount"),
+                        matched = js.optBoolean("matched"),
+                        ref = js.optString("invoice"),
+                    )
                     // Token ditolak (HP dicabut): tetap di antrean, terkirim lagi setelah disambung ulang
                     resp.code == 401 -> SendResult(false, true, "HP ini tidak lagi terdaftar di server", unauthorized = true)
                     // Body ditolak permanen (mis. teks kosong): tidak ada gunanya diulang
@@ -85,14 +110,62 @@ object Api {
         }
     }
 
-    /** POST {server}/notif/heartbeat. Kode HTTP, atau -1 bila tidak ada jaringan. */
-    fun heartbeat(server: String, token: String, info: JSONObject): Int = try {
-        quick.newCall(post("$server/notif/heartbeat", token, info)).execute().use { resp ->
-            val ok = runCatching { JSONObject(resp.body?.string().orEmpty()).optBoolean("ok") }.getOrDefault(false)
-            if (resp.code == 200 && !ok) 500 else resp.code
+    /** POST {server}/notif/heartbeat. Kode HTTP (-1 bila tidak ada jaringan) + info versi terbaru. */
+    fun heartbeat(server: String, token: String, info: JSONObject): Beat {
+        return try {
+            quick.newCall(post("$server/notif/heartbeat", token, info)).execute().use { resp ->
+                val js = runCatching { JSONObject(resp.body?.string().orEmpty()) }.getOrNull()
+                val ok = js?.optBoolean("ok") == true
+                val upd = js?.optJSONObject("update")
+                Beat(
+                    if (resp.code == 200 && !ok) 500 else resp.code,
+                    upd?.optInt("version_code") ?: 0,
+                    upd?.optString("version_name").orEmpty(),
+                )
+            }
+        } catch (e: Exception) {
+            Beat(-1)
         }
-    } catch (e: Exception) {
-        -1
+    }
+
+    /** GET {server}/notif/feed?days=N: ringkasan + uang masuk + tagihan toko ini. */
+    fun feed(server: String, token: String, days: Int): FeedResult {
+        val req = Request.Builder()
+            .url("$server/notif/feed?days=$days")
+            .header("X-Notif-Token", token)
+            .get()
+            .build()
+        return try {
+            http.newCall(req).execute().use { resp ->
+                val js = runCatching { JSONObject(resp.body?.string().orEmpty()) }.getOrNull()
+                FeedResult(resp.code, if (resp.code == 200 && js?.optBoolean("ok") == true) js else null)
+            }
+        } catch (e: Exception) {
+            FeedResult(-1)
+        }
+    }
+
+    /** GET {server}/notif/app/latest: rilis APK terbaru. null bila tidak bisa dicek. */
+    fun latest(server: String): UpdateInfo? {
+        val req = Request.Builder().url("$server/notif/app/latest").get().build()
+        return try {
+            http.newCall(req).execute().use { resp ->
+                val js = runCatching { JSONObject(resp.body?.string().orEmpty()) }.getOrNull()
+                if (resp.code != 200 || js == null || !js.optBoolean("ok")) {
+                    null
+                } else {
+                    UpdateInfo(
+                        js.optInt("version_code"),
+                        js.optString("version_name"),
+                        js.optString("url"),
+                        js.optString("sha256").lowercase(),
+                        js.optLong("size"),
+                    )
+                }
+            }
+        } catch (e: Exception) {
+            null
+        }
     }
 
     /** POST {server}/notif/pair: tukar kode sambung dengan token perangkat. */

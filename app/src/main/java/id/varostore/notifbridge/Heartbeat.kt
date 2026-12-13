@@ -36,10 +36,18 @@ object Heartbeat {
             .put("listener", NotificationManagerCompat.getEnabledListenerPackages(app).contains(app.packageName))
             .put("phone_ts", System.currentTimeMillis())
             .put("reason", reason)
-        val code = Api.heartbeat(prefs.serverUrl, prefs.token, info)
-        if (code == 200) prefs.lastBeat = System.currentTimeMillis()
-        if (code == 401) prefs.revoked = true
-        return code
+        val beat = Api.heartbeat(prefs.serverUrl, prefs.token, info)
+        if (beat.code == 200) {
+            prefs.lastBeat = System.currentTimeMillis()
+            // Server memberi tahu versi terbaru: kabari sekali per versi
+            if (beat.updateCode > BuildConfig.VERSION_CODE) {
+                prefs.latestCode = beat.updateCode
+                prefs.latestName = beat.updateName
+                Alerts.updateAvailable(app, beat.updateName, beat.updateCode)
+            }
+        }
+        if (beat.code == 401) prefs.revoked = true
+        return beat.code
     }
 
     fun schedule(ctx: Context) {

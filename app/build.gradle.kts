@@ -22,7 +22,7 @@ android {
         minSdk = 26
         targetSdk = 34
         versionCode = buildNo
-        versionName = "1.1.$buildNo"
+        versionName = "1.2.$buildNo"
         // Alamat server dikunci di aplikasi: tidak bisa diganti dari layar HP.
         buildConfigField("String", "SERVER_URL", "\"https://qris.ksatriabintangsamudra.com\"")
     }

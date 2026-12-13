@@ -51,6 +51,9 @@ object Sender {
                     r.ok -> {
                         Store.remove(app, p.id)
                         Store.setStatus(app, p.id, Store.SENT, r.message)
+                        if (r.processed && r.amount > 0) {
+                            Alerts.payment(app, r.amount, Prefs.appLabel(p.pkg), r.matched, r.ref)
+                        }
                         q = 0
                     }
                     !r.retry -> {

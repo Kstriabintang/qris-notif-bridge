@@ -65,11 +65,44 @@ class Prefs(context: Context) {
         get() = sp.getLong(KEY_BEAT, 0L)
         set(v) = sp.edit().putLong(KEY_BEAT, v).apply()
 
+    /** Kabari pemilik tiap ada uang masuk (notifikasi "Pembayaran masuk"). */
+    var payAlert: Boolean
+        get() = sp.getBoolean(KEY_PAY_ALERT, true)
+        set(v) = sp.edit().putBoolean(KEY_PAY_ALERT, v).apply()
+
+    /** Salinan terakhir data menu Transaksi (JSON dari /notif/feed), supaya layar langsung terisi. */
+    var feedCache: String
+        get() = sp.getString(KEY_FEED, "").orEmpty()
+        set(v) = sp.edit().putString(KEY_FEED, v).apply()
+
+    /** Rentang menu Transaksi: 1, 7, atau 30 hari. */
+    var feedDays: Int
+        get() = sp.getInt(KEY_FEED_DAYS, 7)
+        set(v) = sp.edit().putInt(KEY_FEED_DAYS, v).apply()
+
+    /** Versi terbaru yang diketahui dari server (versionCode / nama). */
+    var latestCode: Int
+        get() = sp.getInt(KEY_LATEST_CODE, 0)
+        set(v) = sp.edit().putInt(KEY_LATEST_CODE, v).apply()
+
+    var latestName: String
+        get() = sp.getString(KEY_LATEST_NAME, "").orEmpty()
+        set(v) = sp.edit().putString(KEY_LATEST_NAME, v).apply()
+
+    /** Versi terakhir yang sudah dikabarkan lewat notifikasi (supaya tidak berulang). */
+    var updateNotified: Int
+        get() = sp.getInt(KEY_UPD_NOTIFIED, 0)
+        set(v) = sp.edit().putInt(KEY_UPD_NOTIFIED, v).apply()
+
+    var lastUpdateCheck: Long
+        get() = sp.getLong(KEY_UPD_CHECK, 0L)
+        set(v) = sp.edit().putLong(KEY_UPD_CHECK, v).apply()
+
     /** Hapus sambungan (token, nama, status). Antrean notifikasi tetap disimpan. */
     fun unpair() {
         sp.edit()
             .remove(KEY_TOKEN_ENC).remove(KEY_TOKEN_PLAIN)
-            .remove(KEY_DEVICE).remove(KEY_MERCHANT)
+            .remove(KEY_DEVICE).remove(KEY_MERCHANT).remove(KEY_FEED)
             .putBoolean(KEY_REVOKED, false).putBoolean(KEY_ENABLED, false)
             .putLong(KEY_BEAT, 0L)
             .apply()
@@ -93,5 +126,25 @@ class Prefs(context: Context) {
         private const val KEY_CUSTOM = "custom_packages"
         private const val KEY_RETRY = "retry_level"
         private const val KEY_BEAT = "last_beat"
+        private const val KEY_PAY_ALERT = "pay_alert"
+        private const val KEY_FEED = "feed_cache"
+        private const val KEY_FEED_DAYS = "feed_days"
+        private const val KEY_LATEST_CODE = "latest_code"
+        private const val KEY_LATEST_NAME = "latest_name"
+        private const val KEY_UPD_NOTIFIED = "update_notified"
+        private const val KEY_UPD_CHECK = "update_checked"
+
+        /** Nama singkat aplikasi pembayaran untuk tampilan. */
+        fun appLabel(pkg: String): String = DEFAULT_PACKAGES[pkg]?.substringBefore(" (") ?: pkg
+
+        fun providerLabel(p: String): String = when (p.lowercase()) {
+            "dana" -> "DANA"
+            "gopay" -> "GoPay"
+            "ovo" -> "OVO"
+            "shopeepay", "shopee" -> "ShopeePay"
+            "linkaja" -> "LinkAja"
+            "" -> "QRIS"
+            else -> p.replaceFirstChar { it.uppercase() }
+        }
     }
 }

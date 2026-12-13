@@ -32,9 +32,11 @@ dalam hitungan detik, tanpa cek mutasi manual.
 2. Buka file APK → izinkan *Instal dari sumber tidak dikenal* bila diminta → **Instal**.
 3. (Opsional) cocokkan sidik jari sertifikat di halaman rilis dengan yang tercantum di bawah.
 
+> **Dari versi 1.1.x**: pasang APK ini menimpa versi lama (tidak perlu dicopot, sambungan
+> tetap). Mulai v1.2 aplikasi memperbarui dirinya sendiri, jadi ini unduhan manual terakhir.
+>
 > **Dari versi 1.0.x**: versi lama ditandatangani kunci debug publik. Hapus dulu aplikasi
-> lama (Setelan → Aplikasi → QRIS Notif → Copot), lalu pasang versi ini. Ini hanya sekali;
-> versi berikutnya bisa dipasang menimpa seperti biasa.
+> lama (Setelan → Aplikasi → QRIS Notif → Copot), lalu pasang versi ini.
 
 Sidik jari sertifikat resmi (SHA-256):
 
@@ -51,15 +53,50 @@ a6dccdcbe93cfebbc6c85642b34a44b38861495e143efe33b2fada118c3819c3
 3. Aplikasi menampilkan nama toko dan nama HP yang tersambung. HP muncul di daftar
    **Perangkat tersambung** di dashboard.
 
+## Menu
+
+| Menu | Isi |
+|---|---|
+| **Beranda** | Status layanan (Aktif / Mati) dan tombol Mulai/Berhenti, uang masuk hari ini, tagihan yang menunggu bayar, detak terakhir, antrean, 5 pembayaran terbaru. Bila ada pengaturan HP yang belum beres, muncul tombol **Perbaiki**. |
+| **Transaksi** | **Uang masuk** dan **Tagihan** dari server, untuk **Hari ini / 7 hari / 30 hari**: nominal, aplikasi pembayar, jam, status (Lunas, Tanpa tagihan, Menunggu, Kedaluwarsa, Batal), dan kode tagihan. |
+| **Notifikasi** | 50 notifikasi pembayaran terakhir yang ditangkap HP ini dan status kirimnya: **terkirim**, **antre**, **gagal**. |
+| **Setelan** | Kesiapan HP, kabar uang masuk, aplikasi dipantau, tes sambungan, pembaruan, data perangkat, dan Putuskan HP ini. |
+
+## Pembaruan otomatis
+
+Setiap aplikasi dibuka (dan lewat sinyal hidup tiap ±10 menit), aplikasi menanyakan versi
+terbaru ke server. Bila ada, muncul lembar **Pembaruan tersedia** → **Perbarui sekarang**:
+
+1. APK diunduh dari halaman Releases repo ini (HTTPS saja, alamat lain ditolak).
+2. Dicek **SHA-256** terhadap catatan rilis, **nama paket**, **versi lebih baru**, dan
+   **sertifikat tanda tangan** sama dengan aplikasi yang terpasang. Satu saja beda: batal.
+3. Dipasang lewat PackageInstaller. Android 12 ke atas memasang tanpa layar konfirmasi;
+   Android 8 sampai 11 menampilkan satu tombol **Perbarui**. Sambungan, antrean, dan setelan
+   tetap ada, layanan menyala lagi sendiri.
+
+Pertama kali, Android meminta izin **Instal aplikasi tidak dikenal** untuk QRIS Notif
+(sekali saja). Bila aplikasi sedang tidak dibuka, versi baru dikabarkan lewat notifikasi.
+
+## Mode Jangan Ganggu
+
+Pembacaan pembayaran **tidak terpengaruh** mode Jangan Ganggu: Android tetap menyerahkan
+notifikasi DANA/GoPay/dll ke aplikasi ini, Jangan Ganggu hanya membisukan tampilannya.
+Pembayaran tetap terbaca dan terkirim ke server.
+
+Aplikasi juga bisa memberi **kabar uang masuk** sendiri (*Rp 25.000 masuk · DANA · lunas*).
+Kanal kabar ini diminta tetap berbunyi saat Jangan Ganggu; bila HP menolaknya, Setelan →
+**Bunyi saat Jangan Ganggu** → **Atur** → aktifkan *Abaikan Jangan Ganggu*.
+
 ## Siapkan HP
 
-Bagian **Kesiapan HP** di aplikasi menunjukkan tiga hal yang harus hijau:
+Bagian **Kesiapan HP** di menu Setelan menunjukkan hal yang harus hijau:
 
 | Titik | Arti |
 |---|---|
 | Akses notifikasi | Wajib. Tanpa ini pembayaran tidak terbaca. |
 | Optimasi baterai | Harus dimatikan supaya notifikasi tidak telat saat HP tidur. |
-| Notifikasi status | Android 13+: izin menampilkan notifikasi "QRIS Notif aktif". |
+| Izin notifikasi | Android 13+: izin menampilkan "QRIS Notif aktif" dan kabar uang masuk. |
+| Mode Jangan Ganggu | Informasi saja: aktif atau tidak, pembayaran tetap terbaca. |
 
 Di bawahnya ada **saran per merek HP** (Xiaomi, Oppo/Realme, Vivo, Samsung, Huawei,
 Infinix, dan lainnya) untuk pengaturan latar belakang yang sering mematikan aplikasi.
@@ -74,12 +111,6 @@ Lalu tekan **Mulai**.
   Online/Offline, dan @varopay_bot memberi tahu pemilik bila HP tidak ada kabar 30 menit.
 - **Tes kirim** di aplikasi mengukur waktu bolak-balik ke server.
 - Layanan menyala lagi otomatis setelah HP restart atau aplikasi diperbarui.
-
-## Layar Log
-
-**Lihat log notifikasi** menampilkan 50 notifikasi terakhir dengan status:
-**terkirim** (diterima server, beserta hasil cocok tagihan), **antre** (menunggu internet
-atau sambungan ulang), **gagal** (ditolak permanen, mis. teks kosong).
 
 ---
 
@@ -99,10 +130,13 @@ POST /notif/pair        {"code","name","model","app_version"}  → {"ok","token"
 POST /notif             {"title","text","package","posted_at","sent_at","attempt","app_version"}
 POST /notif/heartbeat   {"app_version","queue","battery_ok","listener","phone_ts","reason"}
 POST /notif/unpair      (putuskan HP ini)
+GET  /notif/feed?days=7 → {"today","period","pending","payments":[…],"invoices":[…]}
+GET  /notif/app/latest  (tanpa token) → {"version_code","version_name","url","sha256","size"}
 GET  /notif/ping        (tanpa token)
 ```
 
-Semua kecuali `pair` dan `ping` wajib header `X-Notif-Token`.
+Semua kecuali `pair`, `app/latest`, dan `ping` wajib header `X-Notif-Token`. Jawaban
+`/notif/heartbeat` juga memuat `update` (versi terbaru) untuk kabar pembaruan.
 
 | HTTP | Perilaku aplikasi |
 |---|---|

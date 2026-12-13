@@ -14,6 +14,11 @@ class App : Application() {
                 setShowBadge(false)
             }
         )
+        Alerts.ensureUpdateChannel(this)
+        // Kanal "Pembayaran masuk" dibuat setelah akses notifikasi diberikan (lihat Alerts)
+        if (androidx.core.app.NotificationManagerCompat.getEnabledListenerPackages(this).contains(packageName)) {
+            Alerts.ensurePayChannel(this)
+        }
     }
 
     companion object {

@@ -15,4 +15,5 @@
     <color name="ok">#2EE59D</color>
     <color name="warn">#FFC428</color>
     <color name="bad">#FF5C7A</color>
+    <color name="scrim">#B3070512</color>
 </resources>

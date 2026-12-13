@@ -123,4 +123,34 @@
     <style name="Btn.Danger" parent="Widget.Material3.Button.TextButton">
         <item name="android:textColor">@color/bad</item>
     </style>
+
+    <!-- Pilihan bersebelahan (Uang masuk | Tagihan, Hari ini | 7 hari | 30 hari) -->
+    <style name="Seg" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:minHeight">40dp</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:paddingStart">8dp</item>
+        <item name="android:paddingEnd">8dp</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">@color/seg_text</item>
+        <item name="backgroundTint">@color/seg_bg</item>
+        <item name="strokeColor">@color/border</item>
+        <item name="cornerRadius">10dp</item>
+    </style>
+    <style name="Seg.Small">
+        <item name="android:minHeight">34dp</item>
+        <item name="android:textSize">12sp</item>
+    </style>
+
+    <!-- Menu bawah -->
+    <style name="NavIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+        <item name="android:color">@color/surface2</item>
+    </style>
+    <style name="NavText" parent="TextAppearance.Material3.LabelMedium">
+        <item name="android:fontFamily">monospace</item>
+        <item name="fontFamily">monospace</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
 </resources>

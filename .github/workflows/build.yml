@@ -76,7 +76,7 @@ jobs:
       - name: Siapkan file
         run: |
           mkdir -p out
-          VER="1.1.${{ github.run_number }}"
+          VER="1.2.${{ github.run_number }}"
           echo "VER=$VER" >> "$GITHUB_ENV"
           if [ "$SIGNED" = "1" ]; then
             cp app/build/outputs/apk/release/app-release.apk "out/qris-notif-bridge-v$VER.apk"
@@ -100,8 +100,11 @@ jobs:
           body: |
             APK rilis dari commit ${{ github.sha }}.
 
-            Unduh **qris-notif-bridge.apk** di bawah, pasang di HP Android 8+, lalu sambungkan
-            dengan kode dari @varopay_bot (`/sambung`) atau Dashboard → HP Pendamping.
+            Sudah memakai QRIS Notif v1.2 atau lebih baru? Tidak perlu unduh manual: buka aplikasinya,
+            lalu tekan **Perbarui sekarang** pada lembar "Pembaruan tersedia".
+
+            Pemasangan baru: unduh **qris-notif-bridge.apk** di bawah, pasang di HP Android 8+, lalu
+            sambungkan dengan kode dari @varopay_bot (`/sambung`) atau Dashboard → HP Pendamping.
 
             **Cek keaslian APK**
             - SHA-256 APK: `${{ env.APK_SHA256 }}`

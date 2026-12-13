@@ -10,3 +10,11 @@ captures/
 .cxx/
 *.apk
 *.aab
+
+# Kunci tanda tangan & rahasia: JANGAN pernah di-commit
+*.p12
+*.jks
+*.keystore
+*.pem
+keystore/
+signing/

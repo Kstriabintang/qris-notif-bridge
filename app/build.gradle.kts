@@ -6,6 +6,13 @@ plugins {
 // Nomor build dari GitHub Actions (run number); lokal = 1
 val buildNo = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
 
+// Kunci rilis TIDAK pernah ada di repo. GitHub Actions mengisi variabel ini dari
+// GitHub Secrets. Tanpa variabel ini APK rilis tetap dibuat (untuk uji build), tetapi
+// tidak ditandatangani sehingga tidak bisa dipasang.
+val signStore: String? = System.getenv("SIGNING_STORE_FILE")
+    ?.takeIf { it.isNotBlank() && file(it).exists() }
+val signPass: String = System.getenv("SIGNING_STORE_PASSWORD").orEmpty()
+
 android {
     namespace = "id.varostore.notifbridge"
     compileSdk = 34
@@ -15,29 +22,34 @@ android {
         minSdk = 26
         targetSdk = 34
         versionCode = buildNo
-        versionName = "1.0.$buildNo"
+        versionName = "1.1.$buildNo"
+        // Alamat server dikunci di aplikasi: tidak bisa diganti dari layar HP.
+        buildConfigField("String", "SERVER_URL", "\"https://qris.ksatriabintangsamudra.com\"")
     }
 
     signingConfigs {
-        // Kunci debug tetap (ada di repo) supaya APK versi baru bisa dipasang
-        // menimpa versi lama tanpa uninstall. Bukan rahasia: hanya kunci debug.
-        getByName("debug") {
-            storeFile = rootProject.file("keystore/debug.p12")
-            storeType = "pkcs12"
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
+        if (signStore != null) {
+            create("release") {
+                storeFile = file(signStore)
+                storeType = "pkcs12"
+                storePassword = signPass
+                keyAlias = System.getenv("SIGNING_KEY_ALIAS")?.ifBlank { null } ?: "varopay"
+                keyPassword = signPass
+                enableV1Signing = false   // minSdk 26: skema v2 + v3 sudah cukup
+                enableV2Signing = true
+                enableV3Signing = true
+            }
         }
     }
 
     buildTypes {
-        debug {
-            signingConfig = signingConfigs.getByName("debug")
-        }
         release {
-            isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("debug")
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            if (signStore != null) signingConfig = signingConfigs.getByName("release")
         }
+        // debug memakai kunci debug bawaan Android SDK di komputer masing-masing
     }
 
     compileOptions {
@@ -49,6 +61,10 @@ android {
     }
     buildFeatures {
         buildConfig = true
+    }
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
     }
 }
 

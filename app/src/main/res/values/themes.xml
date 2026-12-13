@@ -1,7 +1,126 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.NotifBridge" parent="Theme.Material3.DayNight">
-        <item name="colorPrimary">@color/brand</item>
-        <item name="colorSecondary">@color/gold</item>
+    <!-- Tema gelap VaroPay, huruf monospace di semua teks. -->
+    <style name="Theme.NotifBridge" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">@color/accent</item>
+        <item name="colorOnPrimary">@color/accent_ink</item>
+        <item name="colorPrimaryContainer">@color/surface2</item>
+        <item name="colorOnPrimaryContainer">@color/text</item>
+        <item name="colorSecondary">@color/magenta</item>
+        <item name="colorOnSecondary">@color/text</item>
+        <item name="colorSecondaryContainer">@color/surface2</item>
+        <item name="colorOnSecondaryContainer">@color/text</item>
+        <item name="colorError">@color/bad</item>
+        <item name="colorSurface">@color/surface</item>
+        <item name="colorOnSurface">@color/text</item>
+        <item name="colorOnSurfaceVariant">@color/text2</item>
+        <item name="colorOutline">@color/text3</item>
+        <item name="android:colorBackground">@color/bg</item>
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:statusBarColor">@color/bg</item>
+        <item name="android:navigationBarColor">@color/bg</item>
+        <item name="android:textColorPrimary">@color/text</item>
+        <item name="android:textColorSecondary">@color/text2</item>
+        <item name="android:fontFamily">monospace</item>
+        <item name="textAppearanceLabelLarge">@style/TextAppearance.NB.Label</item>
+        <item name="textAppearanceBodyLarge">@style/TextAppearance.NB.BodyLarge</item>
+        <item name="textAppearanceBodyMedium">@style/TextAppearance.NB.Body</item>
+        <item name="textAppearanceBodySmall">@style/TextAppearance.NB.BodySmall</item>
+        <item name="textAppearanceTitleMedium">@style/TextAppearance.NB.Title</item>
+    </style>
+
+    <style name="TextAppearance.NB.Label" parent="TextAppearance.Material3.LabelLarge">
+        <item name="android:fontFamily">monospace</item>
+        <item name="fontFamily">monospace</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+    <style name="TextAppearance.NB.BodyLarge" parent="TextAppearance.Material3.BodyLarge">
+        <item name="android:fontFamily">monospace</item>
+        <item name="fontFamily">monospace</item>
+    </style>
+    <style name="TextAppearance.NB.Body" parent="TextAppearance.Material3.BodyMedium">
+        <item name="android:fontFamily">monospace</item>
+        <item name="fontFamily">monospace</item>
+    </style>
+    <style name="TextAppearance.NB.BodySmall" parent="TextAppearance.Material3.BodySmall">
+        <item name="android:fontFamily">monospace</item>
+        <item name="fontFamily">monospace</item>
+    </style>
+    <style name="TextAppearance.NB.Title" parent="TextAppearance.Material3.TitleMedium">
+        <item name="android:fontFamily">monospace</item>
+        <item name="fontFamily">monospace</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <!-- Teks -->
+    <style name="T">
+        <item name="android:fontFamily">monospace</item>
+        <item name="android:textColor">@color/text</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+    <style name="T.H1">
+        <item name="android:textSize">22sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+    <style name="T.H2">
+        <item name="android:textSize">15sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+    <style name="T.Body">
+        <item name="android:textColor">@color/text2</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:lineSpacingExtra">3dp</item>
+    </style>
+    <style name="T.Small">
+        <item name="android:textColor">@color/text3</item>
+        <item name="android:textSize">12sp</item>
+    </style>
+    <style name="T.Cap">
+        <item name="android:textColor">@color/text3</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">0.08</item>
+        <item name="android:textAllCaps">true</item>
+    </style>
+
+    <!-- Kartu -->
+    <style name="Card">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">12dp</item>
+        <item name="android:background">@drawable/bg_card</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:padding">16dp</item>
+    </style>
+
+    <!-- Tombol -->
+    <style name="Btn.Pri" parent="Widget.Material3.Button">
+        <item name="cornerRadius">12dp</item>
+        <item name="android:minHeight">52dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+    </style>
+    <style name="Btn.Sec" parent="Widget.Material3.Button.TonalButton">
+        <item name="cornerRadius">12dp</item>
+        <item name="android:minHeight">44dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+    </style>
+    <style name="Btn.Small" parent="Widget.Material3.Button.TonalButton">
+        <item name="cornerRadius">10dp</item>
+        <item name="android:minHeight">36dp</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:paddingStart">14dp</item>
+        <item name="android:paddingEnd">14dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:textSize">12sp</item>
+    </style>
+    <style name="Btn.Ghost" parent="Widget.Material3.Button.TextButton">
+        <item name="android:textColor">@color/text2</item>
+    </style>
+    <style name="Btn.Danger" parent="Widget.Material3.Button.TextButton">
+        <item name="android:textColor">@color/bad</item>
     </style>
 </resources>

@@ -9,7 +9,8 @@ import java.util.concurrent.Executors
 /** Menangkap notifikasi aplikasi pembayaran lalu meneruskannya ke server. */
 class NotifListener : NotificationListenerService() {
 
-    private val worker = Executors.newSingleThreadExecutor()
+    private val worker = Executors.newSingleThreadExecutor()   // simpan ke antrean (cepat)
+    private val sender = Executors.newSingleThreadExecutor()   // kirim (bisa menunggu jaringan)
     private val seen = HashMap<Int, Long>()   // hash(key+text) -> waktu terakhir
 
     override fun onListenerConnected() {
@@ -40,10 +41,13 @@ class NotifListener : NotificationListenerService() {
 
         if (isDuplicate(sbn.key + "|" + text)) return
 
+        val posted = sbn.postTime
         worker.execute {
-            val p = Store.enqueue(this, title, text, pkg)
+            val p = Store.enqueue(this, title, text, pkg, posted)
             Store.upsertLog(this, LogEntry(p.id, p.ts, pkg, text.take(120), Store.QUEUED, "mengirim…"))
-            Sender.flush(this)
+            // Pengiriman di thread sendiri: saat jaringan lambat, notifikasi berikutnya
+            // tetap langsung masuk antrean dan ikut terkirim oleh putaran yang sedang jalan.
+            sender.execute { Sender.flush(this) }
         }
     }
 
@@ -60,6 +64,7 @@ class NotifListener : NotificationListenerService() {
 
     override fun onDestroy() {
         worker.shutdown()
+        sender.shutdown()
         super.onDestroy()
     }
 

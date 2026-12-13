@@ -13,6 +13,7 @@ data class Pending(
     val pkg: String,
     val ts: Long,
     val attempts: Int = 0,
+    val posted: Long = ts,   // waktu notifikasi muncul di HP (StatusBarNotification.postTime)
 )
 
 /** Satu baris di layar Log. */
@@ -39,8 +40,10 @@ object Store {
     private fun sp(ctx: Context) = ctx.applicationContext.getSharedPreferences("store", Context.MODE_PRIVATE)
 
     // ── antrean ──────────────────────────────────────────────────────────
-    fun enqueue(ctx: Context, title: String, text: String, pkg: String): Pending = synchronized(lock) {
-        val p = Pending(UUID.randomUUID().toString(), title, text, pkg, System.currentTimeMillis())
+    fun enqueue(ctx: Context, title: String, text: String, pkg: String, posted: Long): Pending = synchronized(lock) {
+        val now = System.currentTimeMillis()
+        val p = Pending(UUID.randomUUID().toString(), title, text, pkg, now,
+            posted = if (posted in 1..now) posted else now)
         writeQueue(ctx, readQueue(ctx) + p)
         p
     }
@@ -59,8 +62,9 @@ object Store {
         val arr = JSONArray(sp(ctx).getString("queue", "[]"))
         return (0 until arr.length()).map {
             val o = arr.getJSONObject(it)
+            val ts = o.optLong("ts")
             Pending(o.getString("id"), o.optString("title"), o.optString("text"), o.optString("pkg"),
-                o.optLong("ts"), o.optInt("attempts"))
+                ts, o.optInt("attempts"), o.optLong("posted", ts))
         }
     }
 
@@ -68,7 +72,8 @@ object Store {
         val arr = JSONArray()
         list.forEach {
             arr.put(JSONObject().put("id", it.id).put("title", it.title).put("text", it.text)
-                .put("pkg", it.pkg).put("ts", it.ts).put("attempts", it.attempts))
+                .put("pkg", it.pkg).put("ts", it.ts).put("attempts", it.attempts)
+                .put("posted", it.posted))
         }
         sp(ctx).edit().putString("queue", arr.toString()).commit()
     }

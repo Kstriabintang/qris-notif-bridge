@@ -2,14 +2,18 @@ name: Build APK
 
 on:
   push:
-    branches: [main]
     paths-ignore:
       - "**.md"
       - "docs/**"
+  pull_request:
   workflow_dispatch:
 
 permissions:
-  contents: write   # untuk membuat GitHub Release
+  contents: write   # untuk membuat GitHub Release (hanya dari main)
+
+env:
+  # Sidik jari sertifikat resmi. Build ditolak bila APK ditandatangani kunci lain.
+  EXPECTED_CERT_SHA256: a6dccdcbe93cfebbc6c85642b34a44b38861495e143efe33b2fada118c3819c3
 
 jobs:
   build:
@@ -28,31 +32,82 @@ jobs:
 
       - run: chmod +x gradlew
 
-      - name: Build debug APK
-        run: ./gradlew assembleDebug --no-daemon
+      - name: Siapkan kunci tanda tangan
+        env:
+          KEYSTORE_B64: ${{ secrets.SIGNING_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.p12"
+            echo "SIGNING_STORE_FILE=$RUNNER_TEMP/release.p12" >> "$GITHUB_ENV"
+            echo "SIGNED=1" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Secret SIGNING_KEYSTORE_B64 belum diisi: APK dibuat tanpa tanda tangan dan tidak dirilis."
+            echo "SIGNED=0" >> "$GITHUB_ENV"
+          fi
 
-      - name: Rename APK
+      - name: Build APK rilis
+        env:
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+        run: |
+          set -o pipefail
+          ./gradlew assembleRelease --no-daemon --console=plain 2>&1 | tee build.log
+
+      - name: Tampilkan error build
+        if: failure()
+        run: |
+          grep -E "^e: |error:|What went wrong|ERROR:|Missing class" -A2 build.log | head -60 | \
+            while IFS= read -r line; do echo "::error::${line}"; done || true
+
+      - name: Periksa tanda tangan
+        if: env.SIGNED == '1'
+        run: |
+          APK=app/build/outputs/apk/release/app-release.apk
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" verify --verbose --print-certs "$APK" | tee sig.txt
+          grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" sig.txt
+          CERT=$(grep -m1 "certificate SHA-256 digest" sig.txt | awk '{print $NF}')
+          if [ "$CERT" != "$EXPECTED_CERT_SHA256" ]; then
+            echo "::error::Sidik jari sertifikat tidak cocok: $CERT"; exit 1
+          fi
+          echo "CERT_SHA256=$CERT" >> "$GITHUB_ENV"
+          echo "APK_SHA256=$(sha256sum "$APK" | awk '{print $1}')" >> "$GITHUB_ENV"
+
+      - name: Siapkan file
         run: |
           mkdir -p out
-          cp app/build/outputs/apk/debug/app-debug.apk "out/qris-notif-bridge-v1.0.${{ github.run_number }}.apk"
-          cp app/build/outputs/apk/debug/app-debug.apk out/qris-notif-bridge.apk
+          VER="1.1.${{ github.run_number }}"
+          echo "VER=$VER" >> "$GITHUB_ENV"
+          if [ "$SIGNED" = "1" ]; then
+            cp app/build/outputs/apk/release/app-release.apk "out/qris-notif-bridge-v$VER.apk"
+            cp app/build/outputs/apk/release/app-release.apk out/qris-notif-bridge.apk
+          else
+            cp app/build/outputs/apk/release/app-release-unsigned.apk "out/qris-notif-bridge-v$VER-unsigned.apk"
+          fi
 
       - uses: actions/upload-artifact@v4
         with:
           name: apk
-          path: out/qris-notif-bridge-v1.0.${{ github.run_number }}.apk
+          path: out/
 
       - name: GitHub Release
+        if: github.ref == 'refs/heads/main' && env.SIGNED == '1'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.${{ github.run_number }}
-          name: QRIS Notif Bridge v1.0.${{ github.run_number }}
+          tag_name: v${{ env.VER }}
+          name: QRIS Notif v${{ env.VER }}
           make_latest: true
           body: |
-            APK otomatis dari commit ${{ github.sha }}.
+            APK rilis dari commit ${{ github.sha }}.
 
-            Unduh **qris-notif-bridge.apk** di bawah, lalu pasang di HP Android 8+.
-            Versi baru bisa langsung dipasang menimpa versi lama (data & token tetap).
+            Unduh **qris-notif-bridge.apk** di bawah, pasang di HP Android 8+, lalu sambungkan
+            dengan kode dari @varopay_bot (`/sambung`) atau Dashboard → HP Pendamping.
+
+            **Cek keaslian APK**
+            - SHA-256 APK: `${{ env.APK_SHA256 }}`
+            - Sidik jari sertifikat: `${{ env.CERT_SHA256 }}`
+
+            Android hanya mau memperbarui aplikasi bila sertifikatnya sama, jadi APK palsu
+            tidak bisa dipasang menimpa aplikasi ini.
           files: |
             out/qris-notif-bridge.apk
-            out/qris-notif-bridge-v1.0.${{ github.run_number }}.apk
+            out/qris-notif-bridge-v${{ env.VER }}.apk

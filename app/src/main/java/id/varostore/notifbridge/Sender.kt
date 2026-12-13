@@ -11,35 +11,57 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.locks.ReentrantLock
 
 /**
- * Mengirim isi antrean ke server. Notifikasi tidak pernah dibuang tanpa dicoba:
- * kalau gagal (offline / server down / token salah) tetap di antrean dan
- * dicoba lagi oleh WorkManager dengan jeda 1m -> 5m -> 15m -> 1j.
+ * Mengirim isi antrean ke server. Notifikasi tidak pernah dibuang tanpa dicoba.
+ *
+ * Gangguan sesaat (pindah Wi-Fi <-> data, sinyal lemah) diulang CEPAT di tempat:
+ * 2 dtk -> 5 dtk -> 10 dtk -> 20 dtk. Baru setelah itu diserahkan ke WorkManager
+ * (1m -> 5m -> 15m -> 1j, menunggu internet) dan ke detak/sambungan-kembali dari
+ * KeepAliveService, yang langsung mengirim begitu internet tersedia lagi.
  */
 object Sender {
     private const val WORK = "flush"
     private val DELAYS_MIN = longArrayOf(1, 5, 15, 60)
+    private val QUICK_MS = longArrayOf(2_000, 5_000, 10_000, 20_000)
     private val running = ReentrantLock()
 
     /** Kirim semua antrean. Mengembalikan sisa antrean, atau -1 bila sedang dikirim proses lain. */
-    fun flush(ctx: Context, fromWorker: Boolean = false): Int {
+    fun flush(ctx: Context, fromWorker: Boolean = false, quick: Boolean = true): Int {
         val app = ctx.applicationContext
         if (!running.tryLock()) {
-            schedule(app, fromWorker = false)   // proses lain sedang jalan; pastikan ada cadangan
+            // Putaran yang sedang jalan membaca ulang antrean tiap langkah, jadi item baru
+            // ikut terkirim. Cadangan WorkManager tetap dipasang untuk berjaga-jaga.
+            schedule(app, fromWorker = false)
             return -1
         }
         try {
             val prefs = Prefs(app)
+            // Belum tersambung / dicabut: antrean disimpan, terkirim setelah disambung ulang.
+            if (!prefs.paired) return Store.queue(app).size
+            val token = prefs.token
+            var q = 0
             while (true) {
                 val p = Store.queue(app).firstOrNull() ?: break
-                val r = Api.send(prefs.serverUrl, prefs.token, p.title, p.text, p.pkg)
+                val r = Api.send(prefs.serverUrl, token, p)
                 when {
+                    r.unauthorized -> {
+                        prefs.revoked = true
+                        Store.setStatus(app, p.id, Store.QUEUED, r.message)
+                        return Store.queue(app).size
+                    }
                     r.ok -> {
                         Store.remove(app, p.id)
                         Store.setStatus(app, p.id, Store.SENT, r.message)
+                        q = 0
                     }
                     !r.retry -> {
                         Store.remove(app, p.id)
                         Store.setStatus(app, p.id, Store.FAILED, r.message)
+                    }
+                    quick && q < QUICK_MS.size -> {
+                        Store.bumpAttempt(app, p.id)
+                        val wait = QUICK_MS[q++]
+                        Store.setStatus(app, p.id, Store.QUEUED, "${r.message} · coba lagi ${wait / 1000} dtk")
+                        Thread.sleep(wait)
                     }
                     else -> {
                         Store.bumpAttempt(app, p.id)
@@ -56,6 +78,10 @@ object Sender {
                 schedule(app, fromWorker)
             }
             return left
+        } catch (e: InterruptedException) {
+            Thread.currentThread().interrupt()
+            schedule(app, fromWorker)
+            return -1
         } finally {
             running.unlock()
         }

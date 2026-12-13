@@ -1,8 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Palet VaroPay (sama dengan dashboard /dash). -->
 <resources>
-    <color name="brand">#6B2FA3</color>
-    <color name="brand_dark">#1B0F21</color>
-    <color name="gold">#E9B444</color>
-    <color name="ok">#2E9D52</color>
-    <color name="bad">#C0392B</color>
+    <color name="bg">#0C081C</color>
+    <color name="surface">#1C1334</color>
+    <color name="surface2">#251A47</color>
+    <color name="border">#1FBAAED2</color>
+    <color name="text">#F4F0FF</color>
+    <color name="text2">#BAAED2</color>
+    <color name="text3">#8A7FA6</color>
+    <color name="accent">#00E0D6</color>
+    <color name="accent_ink">#06121A</color>
+    <color name="magenta">#C13BD0</color>
+    <color name="violet">#6D3CF0</color>
+    <color name="ok">#2EE59D</color>
+    <color name="warn">#FFC428</color>
+    <color name="bad">#FF5C7A</color>
 </resources>

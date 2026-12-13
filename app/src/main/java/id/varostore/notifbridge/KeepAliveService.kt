@@ -5,37 +5,68 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.net.ConnectivityManager
+import android.net.Network
 import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
+import java.util.concurrent.Executors
 
-/** Notifikasi permanen "QRIS Notif aktif" supaya Android tidak mematikan listener. */
+/**
+ * Notifikasi permanen "QRIS Notif aktif" supaya Android tidak mematikan listener.
+ * Juga: detak ke server (lihat [Heartbeat]) dan kirim antrean SEGERA begitu
+ * internet tersambung lagi, tanpa menunggu jadwal WorkManager.
+ */
 class KeepAliveService : Service() {
+
+    private val exec = Executors.newSingleThreadExecutor()
+    private var netCb: ConnectivityManager.NetworkCallback? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    override fun onCreate() {
+        super.onCreate()
+        val cm = getSystemService(ConnectivityManager::class.java) ?: return
+        val cb = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                if (Store.queue(this@KeepAliveService).isNotEmpty()) {
+                    exec.execute { Sender.flush(applicationContext) }
+                }
+            }
+        }
+        runCatching { cm.registerDefaultNetworkCallback(cb) }.onSuccess { netCb = cb }
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (!Prefs(this).enabled) {   // dimatikan sementara layanan dibangunkan ulang sistem
+        val prefs = Prefs(this)
+        if (!prefs.enabled || prefs.token.isEmpty()) {   // dimatikan / belum tersambung
             stopSelf()
             return START_NOT_STICKY
         }
         val type = if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
         ServiceCompat.startForeground(this, NOTIF_ID, buildNotification(), type)
         running = true
+        Heartbeat.schedule(this)
+        exec.execute {
+            Heartbeat.send(applicationContext, "start")
+            if (Store.queue(this).isNotEmpty()) Sender.flush(applicationContext)
+        }
         return START_STICKY
     }
 
     override fun onDestroy() {
         running = false
+        netCb?.let { cb -> runCatching { getSystemService(ConnectivityManager::class.java)?.unregisterNetworkCallback(cb) } }
+        exec.shutdown()
         super.onDestroy()
     }
 
     private fun buildNotification() = NotificationCompat.Builder(this, App.CHANNEL_SERVICE)
         .setSmallIcon(R.drawable.ic_stat)
         .setContentTitle("QRIS Notif aktif")
-        .setContentText("Meneruskan notifikasi pembayaran ke server")
+        .setContentText("Meneruskan pembayaran ke ${Prefs(this).merchant.ifBlank { "VaroPay" }}")
         .setOngoing(true)
         .setPriority(NotificationCompat.PRIORITY_LOW)
         .setContentIntent(openApp())
@@ -58,6 +89,7 @@ class KeepAliveService : Service() {
 
         fun stop(ctx: Context) {
             Prefs(ctx).enabled = false
+            Heartbeat.cancel(ctx)
             ctx.stopService(Intent(ctx, KeepAliveService::class.java))
             running = false
         }

@@ -10,22 +10,30 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
-    <!-- Server masih HTTP (belum HTTPS): cleartext diizinkan -->
+    <!--
+      Keamanan:
+      - hanya HTTPS (network_security_config: HTTP biasa ditolak, hanya sertifikat sistem)
+      - data aplikasi tidak ikut backup / pindah HP (token tetap di HP ini saja)
+    -->
     <application
         android:name=".App"
         android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="false"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"
+        android:networkSecurityConfig="@xml/network_security_config"
         android:supportsRtl="true"
         android:theme="@style/Theme.NotifBridge"
-        android:usesCleartextTraffic="true"
+        android:usesCleartextTraffic="false"
         tools:targetApi="34">
 
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:launchMode="singleTop">
+            android:launchMode="singleTop"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -58,6 +66,10 @@
 
         <receiver
             android:name=".StopReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".HeartbeatReceiver"
             android:exported="false" />
 
         <receiver

@@ -1,14 +1,15 @@
 package id.varostore.notifbridge
 
 import android.content.SharedPreferences
+import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
-import android.widget.Button
 import android.widget.ListView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -24,7 +25,6 @@ class LogActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_log)
-        supportActionBar?.setDisplayHomeAsUpEnabled(true)
         title = "Log notifikasi"
         empty = findViewById(R.id.empty)
 
@@ -32,21 +32,27 @@ class LogActivity : AppCompatActivity() {
             override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
                 val v = super.getView(position, convertView, parent)
                 val e = getItem(position)!!
-                val icon = when (e.status) {
-                    Store.SENT -> "✅ terkirim"
-                    Store.QUEUED -> "⏳ antre"
-                    else -> "❌ gagal"
+                val (label, color) = when (e.status) {
+                    Store.SENT -> "terkirim" to R.color.ok
+                    Store.QUEUED -> "antre" to R.color.warn
+                    else -> "gagal" to R.color.bad
                 }
-                val label = Prefs.DEFAULT_PACKAGES[e.pkg] ?: e.pkg
-                v.findViewById<TextView>(R.id.line1).text = "${fmt.format(Date(e.ts))} · $label"
+                val c = ContextCompat.getColor(context, color)
+                val app = Prefs.DEFAULT_PACKAGES[e.pkg]?.substringBefore(" (") ?: e.pkg
+                v.findViewById<TextView>(R.id.line1).text = "${fmt.format(Date(e.ts))} · $app"
+                v.findViewById<View>(R.id.dot).backgroundTintList = ColorStateList.valueOf(c)
+                v.findViewById<TextView>(R.id.state).apply { text = label; setTextColor(c) }
                 v.findViewById<TextView>(R.id.line2).text = e.snippet
-                v.findViewById<TextView>(R.id.line3).text =
-                    if (e.reason.isBlank()) icon else "$icon — ${e.reason}"
+                v.findViewById<TextView>(R.id.line3).apply {
+                    text = e.reason
+                    visibility = if (e.reason.isBlank()) View.GONE else View.VISIBLE
+                }
                 return v
             }
         }
         findViewById<ListView>(R.id.list).adapter = adapter
-        findViewById<Button>(R.id.btnClear).setOnClickListener { Store.clearLog(this); load() }
+        findViewById<View>(R.id.btnBack).setOnClickListener { finish() }
+        findViewById<View>(R.id.btnClear).setOnClickListener { Store.clearLog(this); load() }
     }
 
     override fun onStart() {
@@ -58,11 +64,6 @@ class LogActivity : AppCompatActivity() {
     override fun onStop() {
         getSharedPreferences("store", MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(listener)
         super.onStop()
-    }
-
-    override fun onSupportNavigateUp(): Boolean {
-        finish()
-        return true
     }
 
     private fun load() {

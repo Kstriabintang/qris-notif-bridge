@@ -9,8 +9,10 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED &&
             intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
-        if (Prefs(ctx).enabled) {
+        val prefs = Prefs(ctx)
+        if (prefs.enabled && prefs.paired) {
             runCatching { KeepAliveService.start(ctx) }
+            Heartbeat.schedule(ctx)
         }
         Sender.kick(ctx)
     }

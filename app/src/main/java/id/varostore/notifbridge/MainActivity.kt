@@ -358,6 +358,13 @@ class MainActivity : AppCompatActivity() {
         if (prefs.payAlert && hasListenerAccess()) Alerts.ensurePayChannel(this)
         if (prefs.paired && Store.queue(this).isNotEmpty()) Sender.kick(this)
 
+        // Status Aktif tapi layanan dimatikan sistem (mis. pengatur daya vivo): hidupkan lagi
+        // otomatis, tidak perlu menekan tombol.
+        if (prefs.enabled && prefs.paired && hasListenerAccess() && !KeepAliveService.running) {
+            runCatching { KeepAliveService.start(this) }
+            heroBtn.postDelayed({ if (!isDestroyed) render() }, 600)
+        }
+
         // Baru kembali dari layar akses notifikasi: langsung nyalakan
         if (startAfterAccess && hasListenerAccess()) {
             startAfterAccess = false

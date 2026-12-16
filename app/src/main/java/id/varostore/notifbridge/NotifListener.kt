@@ -1,6 +1,7 @@
 package id.varostore.notifbridge
 
 import android.app.Notification
+import android.content.ComponentName
 import android.os.Bundle
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
@@ -16,15 +17,24 @@ class NotifListener : NotificationListenerService() {
 
     override fun onListenerConnected() {
         connected = true
+        // Sistem menyambung ulang pembaca notifikasi setelah proses dimatikan (mis. pengatur
+        // daya vivo): hidupkan lagi layanan + jadwal detak tanpa harus membuka aplikasi.
+        Heartbeat.nudge(this, "listener")
     }
 
     override fun onListenerDisconnected() {
         connected = false
+        // Diputus sistem: minta disambung lagi agar pembayaran tidak terlewat
+        if (Prefs(this).enabled) {
+            runCatching { NotificationListenerService.requestRebind(ComponentName(this, NotifListener::class.java)) }
+        }
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         val prefs = Prefs(this)
         val pkg = sbn.packageName ?: return
+        // Notifikasi aplikasi APA PUN = bukti HP hidup: kirim detak bila sudah > 5 menit
+        if (pkg != packageName) Heartbeat.nudge(this, "notif")
         if (pkg != packageName && !sbn.isOngoing) noteRecent(prefs, pkg)
         if (!prefs.enabled) return
         if (pkg == packageName || pkg !in prefs.packages) return

@@ -34,6 +34,7 @@ class KeepAliveService : Service() {
                 if (Store.queue(this@KeepAliveService).isNotEmpty()) {
                     exec.execute { Sender.flush(applicationContext) }
                 }
+                Heartbeat.nudge(applicationContext, "net")   // internet kembali: kabari server
             }
         }
         runCatching { cm.registerDefaultNetworkCallback(cb) }.onSuccess { netCb = cb }

@@ -77,6 +77,11 @@ class Prefs(context: Context) {
         get() = sp.getLong(KEY_BEAT, 0L)
         set(v) = sp.edit().putLong(KEY_BEAT, v).apply()
 
+    /** Jadwal alarm detak berikutnya (ms epoch). Lewat jauh = alarm ditunda/dihapus sistem. */
+    var nextBeat: Long
+        get() = sp.getLong(KEY_NEXT_BEAT, 0L)
+        set(v) = sp.edit().putLong(KEY_NEXT_BEAT, v).apply()
+
     /** Kabari pemilik tiap ada uang masuk (notifikasi "Pembayaran masuk"). */
     var payAlert: Boolean
         get() = sp.getBoolean(KEY_PAY_ALERT, true)
@@ -148,6 +153,7 @@ class Prefs(context: Context) {
         private const val KEY_CUSTOM = "custom_packages"
         private const val KEY_RETRY = "retry_level"
         private const val KEY_BEAT = "last_beat"
+        private const val KEY_NEXT_BEAT = "next_beat"
         private const val KEY_PAY_ALERT = "pay_alert"
         private const val KEY_SOUND = "sound"
         private const val KEY_RECENT = "recent_apps"

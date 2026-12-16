@@ -1,10 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Hanya HTTPS. Hanya sertifikat bawaan sistem: sertifikat yang dipasang pengguna
+<!-- Hanya HTTPS. Hanya sertifikat bawaan sistem + Let's Encrypt: sertifikat yang dipasang pengguna
      (alat penyadap/proxy) tidak dipercaya, jadi isi notifikasi tidak bisa diintip. -->
 <network-security-config>
     <base-config cleartextTrafficPermitted="false">
         <trust-anchors>
             <certificates src="system" />
+            <!-- Let's Encrypt (ISRG Root X1), dipakai server toko dan GitHub. Android 7.0 belum
+                 membawanya; sertifikat ini sama persis dengan bawaan Android 7.1.1 ke atas. -->
+            <certificates src="@raw/isrg_root_x1" />
         </trust-anchors>
     </base-config>
 </network-security-config>

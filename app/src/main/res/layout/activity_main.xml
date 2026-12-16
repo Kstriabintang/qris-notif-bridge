@@ -775,7 +775,16 @@
                             style="@style/T.Body"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:paddingBottom="14dp"
+                            android:paddingBottom="10dp"
+                            android:visibility="gone" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnBrandOpen"
+                            style="@style/Btn.Small"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="14dp"
+                            android:text="Open phone settings"
                             android:visibility="gone" />
                     </LinearLayout>
 

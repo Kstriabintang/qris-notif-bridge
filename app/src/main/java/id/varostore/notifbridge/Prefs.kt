@@ -59,7 +59,8 @@ class Prefs(context: Context) {
 
     /** Paket yang dipantau (dicentang). */
     var packages: Set<String>
-        get() = sp.getStringSet(KEY_PACKAGES, null)?.toSet() ?: DEFAULT_PACKAGES.keys
+        get() = sp.getStringSet(KEY_PACKAGES, null)?.map { if (it == OVO_OLD) OVO else it }?.toSet()
+            ?: DEFAULT_PACKAGES.keys
         set(v) = sp.edit().putStringSet(KEY_PACKAGES, v).apply()
 
     /** Paket tambahan yang diketik pengguna (muncul sebagai checkbox). */
@@ -81,6 +82,21 @@ class Prefs(context: Context) {
     var nextBeat: Long
         get() = sp.getLong(KEY_NEXT_BEAT, 0L)
         set(v) = sp.edit().putLong(KEY_NEXT_BEAT, v).apply()
+
+    /** Waktu muncul notifikasi pembayaran terakhir yang sudah dibaca (ms epoch, lihat NotifListener.catchUp). */
+    var lastPosted: Long
+        get() = sp.getLong(KEY_LAST_POSTED, 0L)
+        set(v) = sp.edit().putLong(KEY_LAST_POSTED, v).apply()
+
+    /** Langsung tertulis ke penyimpanan (commit): proses bisa dimatikan sistem kapan saja. */
+    fun markRead(posted: Long) {
+        if (posted > lastPosted) sp.edit().putLong(KEY_LAST_POSTED, posted).commit()
+    }
+
+    /** Halaman "Autostart" bawaan merek HP sudah pernah dibuka dari aplikasi. */
+    var autostartSeen: Boolean
+        get() = sp.getBoolean(KEY_AUTOSTART, false)
+        set(v) = sp.edit().putBoolean(KEY_AUTOSTART, v).apply()
 
     /** Kabari pemilik tiap ada uang masuk (notifikasi "Pembayaran masuk"). */
     var payAlert: Boolean
@@ -136,11 +152,13 @@ class Prefs(context: Context) {
     }
 
     companion object {
+        private const val OVO = "ovo.id"
+        private const val OVO_OLD = "com.ovo.id"   // salah tulis sampai v1.7: tidak ada aplikasi bernama ini
         val DEFAULT_PACKAGES = linkedMapOf(
             "id.dana" to "DANA",
             "com.gojek.gopay" to "GoPay",
             "com.shopee.id" to "ShopeePay (Shopee)",
-            "com.ovo.id" to "OVO",
+            OVO to "OVO",
         )
         private const val KEY_TOKEN_ENC = "token_enc"
         private const val KEY_TOKEN_PLAIN = "token"
@@ -154,6 +172,8 @@ class Prefs(context: Context) {
         private const val KEY_RETRY = "retry_level"
         private const val KEY_BEAT = "last_beat"
         private const val KEY_NEXT_BEAT = "next_beat"
+        private const val KEY_LAST_POSTED = "last_posted"
+        private const val KEY_AUTOSTART = "autostart_seen"
         private const val KEY_PAY_ALERT = "pay_alert"
         private const val KEY_SOUND = "sound"
         private const val KEY_RECENT = "recent_apps"

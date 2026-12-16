@@ -51,7 +51,7 @@ jobs:
           SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
         run: |
           set -o pipefail
-          ./gradlew assembleRelease --no-daemon --console=plain 2>&1 | tee build.log
+          ./gradlew :app:assembleRelease --no-daemon --console=plain 2>&1 | tee build.log
 
       - name: Tampilkan error build
         if: failure()
@@ -76,7 +76,7 @@ jobs:
       - name: Siapkan file
         run: |
           mkdir -p out
-          VER="1.7.${{ github.run_number }}"
+          VER="1.8.${{ github.run_number }}"
           echo "VER=$VER" >> "$GITHUB_ENV"
           if [ "$SIGNED" = "1" ]; then
             cp app/build/outputs/apk/release/app-release.apk "out/qris-notif-bridge-v$VER.apk"
@@ -103,8 +103,11 @@ jobs:
             Sudah memakai QRIS Notif v1.2 atau lebih baru? Tidak perlu unduh manual: buka aplikasinya,
             lalu tekan **Perbarui sekarang** pada lembar "Pembaruan tersedia".
 
-            Pemasangan baru: unduh **qris-notif-bridge.apk** di bawah, pasang di HP Android 8+, lalu
+            Pemasangan baru: unduh **qris-notif-bridge.apk** di bawah, pasang di HP Android 7+, lalu
             sambungkan dengan kode dari @varopay_bot (`/sambung`) atau Dashboard → HP Pendamping.
+
+            Android 13+ menolak akses notifikasi ("Restricted setting")? Info aplikasi → titik tiga di
+            kanan atas → **Allow restricted settings** / **Izinkan setelan terbatas**, lalu coba lagi.
 
             **Cek keaslian APK**
             - SHA-256 APK: `${{ env.APK_SHA256 }}`

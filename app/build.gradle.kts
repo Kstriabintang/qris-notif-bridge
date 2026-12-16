@@ -11,6 +11,9 @@ val buildNo = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
 // tidak ditandatangani sehingga tidak bisa dipasang.
 val signStore: String? = System.getenv("SIGNING_STORE_FILE")
     ?.takeIf { it.isNotBlank() && file(it).exists() }
+// Hanya untuk uji emulator (.github/workflows/uji-android.yml): APK debug diarahkan ke alamat yang
+// tidak ada, supaya uji tidak pernah mengirim apa pun ke server toko.
+val ujiServer: String? = System.getenv("UJI_SERVER")?.takeIf { it.isNotBlank() }
 val signPass: String = System.getenv("SIGNING_STORE_PASSWORD").orEmpty().trim()
 
 android {
@@ -19,10 +22,10 @@ android {
 
     defaultConfig {
         applicationId = "id.varostore.notifbridge"
-        minSdk = 26
+        minSdk = 24
         targetSdk = 34
         versionCode = buildNo
-        versionName = "1.7.$buildNo"
+        versionName = "1.8.$buildNo"
         // Alamat server dikunci di aplikasi: tidak bisa diganti dari layar HP.
         buildConfigField("String", "SERVER_URL", "\"https://qris.ksatriabintangsamudra.com\"")
     }
@@ -35,7 +38,7 @@ android {
                 storePassword = signPass
                 keyAlias = System.getenv("SIGNING_KEY_ALIAS")?.ifBlank { null } ?: "varopay"
                 keyPassword = signPass
-                enableV1Signing = false   // minSdk 26: skema v2 + v3 sudah cukup
+                enableV1Signing = false   // minSdk 24: skema v2 + v3 sudah cukup
                 enableV2Signing = true
                 enableV3Signing = true
             }
@@ -50,6 +53,9 @@ android {
             if (signStore != null) signingConfig = signingConfigs.getByName("release")
         }
         // debug memakai kunci debug bawaan Android SDK di komputer masing-masing
+        debug {
+            if (ujiServer != null) buildConfigField("String", "SERVER_URL", "\"$ujiServer\"")
+        }
     }
 
     compileOptions {

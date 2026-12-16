@@ -139,7 +139,8 @@ object Updater {
     }
 
     /** Boleh memasang aplikasi? (izin "Instal aplikasi tidak dikenal" untuk QRIS Notif) */
-    fun canInstall(ctx: Context): Boolean = ctx.packageManager.canRequestPackageInstalls()
+    fun canInstall(ctx: Context): Boolean =     // Android 7: satu setelan untuk seluruh HP, dicek sistem
+        Build.VERSION.SDK_INT < 26 || ctx.packageManager.canRequestPackageInstalls()
 
     /** Serahkan APK ke PackageInstaller. Hasilnya datang lewat [UpdateReceiver]. */
     fun install(ctx: Context, apk: File) {

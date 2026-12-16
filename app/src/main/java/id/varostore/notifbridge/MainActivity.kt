@@ -5,6 +5,7 @@ import android.animation.ObjectAnimator
 import android.animation.PropertyValuesHolder
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
+import android.app.ActivityManager
 import android.content.ComponentName
 import android.content.Intent
 import android.content.SharedPreferences
@@ -47,6 +48,7 @@ import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.checkbox.MaterialCheckBox
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import org.json.JSONArray
@@ -104,6 +106,7 @@ class MainActivity : AppCompatActivity() {
     private var sheetShownFor = 0
     private var installAfterPermission = false
     private var startAfterAccess = false
+    private var askedAccess = false
     private var unpairArmedAt = 0L
     private var clearArmedAt = 0L
     private var stopArmedAt = 0L
@@ -271,8 +274,10 @@ class MainActivity : AppCompatActivity() {
             val show = txtBrandTip.visibility != View.VISIBLE
             txtBrandTip.text = brandTip()
             txtBrandTip.visibility = vis(show)
+            findViewById<View>(R.id.btnBrandOpen).visibility = vis(show)
             txtTipsVal.text = if (show) "Close" else "View"
         }
+        findViewById<View>(R.id.btnBrandOpen).tap { openAutostart() }
         swPayAlert.isChecked = prefs.payAlert
         swPayAlert.setOnCheckedChangeListener { v, on ->
             prefs.payAlert = on
@@ -365,10 +370,14 @@ class MainActivity : AppCompatActivity() {
             heroBtn.postDelayed({ if (!isDestroyed) render() }, 600)
         }
 
-        // Baru kembali dari layar akses notifikasi: langsung nyalakan
+        // Baru kembali dari layar akses notifikasi: langsung nyalakan, atau bantu bila tidak bisa
+        val asked = askedAccess
+        askedAccess = false
         if (startAfterAccess && hasListenerAccess()) {
             startAfterAccess = false
             if (!prefs.enabled) start()
+        } else if (asked && !hasListenerAccess()) {
+            accessHelp()
         }
         ui.post(ticker)
         if (tab == TAB_NOTIF) renderLog()
@@ -468,6 +477,7 @@ class MainActivity : AppCompatActivity() {
         !hasListenerAccess() -> ISSUE_ACCESS
         !batteryOk() -> ISSUE_BATTERY
         !postAllowed() -> ISSUE_POST
+        Oem.needsAutostart && !prefs.autostartSeen -> ISSUE_AUTOSTART
         else -> 0
     }
 
@@ -582,6 +592,7 @@ class MainActivity : AppCompatActivity() {
             ISSUE_ACCESS -> "Allow notification access"
             ISSUE_BATTERY -> "Turn off battery optimization"
             ISSUE_POST -> "Allow notifications"
+            ISSUE_AUTOSTART -> "Allow autostart"
             else -> ""
         }
     }
@@ -628,8 +639,9 @@ class MainActivity : AppCompatActivity() {
 
         if (swPayAlert.isChecked != prefs.payAlert) swPayAlert.isChecked = prefs.payAlert
         if (swSound.isChecked != prefs.sound) swSound.isChecked = prefs.sound
-        rowBypass.visibility = vis(prefs.payAlert)
-        lineBypass.visibility = vis(prefs.payAlert)
+        val canBypass = prefs.payAlert && Build.VERSION.SDK_INT >= 26   // diatur per kanal notifikasi
+        rowBypass.visibility = vis(canBypass)
+        lineBypass.visibility = vis(canBypass)
         if (Alerts.payBypassesDnd(this)) setVal(txtBypassVal, "On", R.color.ok)
         else setVal(txtBypassVal, "Set up", R.color.accent)
 
@@ -676,7 +688,7 @@ class MainActivity : AppCompatActivity() {
                         // merchant yang dipilih sudah tidak ada / bukan milik HP ini: kembali ke semua
                         if (js.has("project") && js.optInt("project") != prefs.project) prefs.project = js.optInt("project")
                         renderTop()
-                        // Nama QRIS yang dipantau HP ini (bisa bertambah, mis. "Varo Store + PRIA SOLO")
+                        // Nama QRIS yang dipantau HP ini (bisa bertambah, mis. "Toko A + Toko B")
                         js.optString("merchant").takeIf { it.isNotBlank() && it != prefs.merchant }?.let {
                             prefs.merchant = it
                             render()
@@ -981,6 +993,7 @@ class MainActivity : AppCompatActivity() {
     private fun start() {
         askPostNotifications()
         Alerts.ensurePayChannel(this)
+        prefs.lastPosted = System.currentTimeMillis()   // pembayaran sebelum dinyalakan tidak ikut dikirim
         prefs.enabled = true
         KeepAliveService.start(this)
         NotificationListenerService.requestRebind(ComponentName(this, NotifListener::class.java))
@@ -996,6 +1009,7 @@ class MainActivity : AppCompatActivity() {
             }
             ISSUE_BATTERY -> askBattery()
             ISSUE_POST -> openAppNotificationSettings()
+            ISSUE_AUTOSTART -> openAutostart()
         }
     }
 
@@ -1215,34 +1229,74 @@ class MainActivity : AppCompatActivity() {
 
     /** Langsung ke tombol akses notifikasi milik aplikasi ini (Android 11+), atau ke daftarnya. */
     private fun openListenerSettings() {
+        askedAccess = true
         if (Build.VERSION.SDK_INT >= 30) {
             val detail = Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
                 .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME,
                     ComponentName(this, NotifListener::class.java).flattenToString())
             if (runCatching { startActivity(detail) }.isSuccess) return
         }
-        startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
-        toast("Choose QRIS Notif, then turn it on")
+        runCatching { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
+            .onSuccess { toast("Choose QRIS Notif, then turn it on") }
+            .onFailure { accessHelp() }      // sebagian HP RAM kecil tidak punya layar ini
+    }
+
+    /**
+     * Akses notifikasi belum menyala setelah layar izinnya dibuka.
+     * - Android 13+: aplikasi dari luar Play Store diblokir "Restricted setting" sampai pemilik
+     *   memilih "Allow restricted settings" di info aplikasi.
+     * - Android 10 ke bawah dengan RAM sangat kecil: sistem tidak mendukung pembaca notifikasi.
+     */
+    private fun accessHelp() {
+        val lowRam = Build.VERSION.SDK_INT <= 29 &&
+            getSystemService(ActivityManager::class.java)?.isLowRamDevice == true
+        val d = MaterialAlertDialogBuilder(this)
+        when {
+            lowRam -> d.setTitle("Not supported on this phone")
+                .setMessage("This phone runs a light version of Android that does not let apps read notifications. Please use another phone.")
+                .setPositiveButton("OK", null)
+            Build.VERSION.SDK_INT >= 33 -> d.setTitle("Switch blocked by Android?")
+                .setMessage("If you saw \"Restricted setting\" or the switch is grey:\n\n" +
+                    "1. Tap App info below\n" +
+                    "2. Tap the three dots at the top right\n" +
+                    "3. Choose \"Allow restricted settings\"\n" +
+                    "4. Come back and allow notification access again")
+                .setPositiveButton("App info") { _, _ -> openAppInfo() }
+                .setNegativeButton("Try again") { _, _ -> startAfterAccess = !prefs.enabled; openListenerSettings() }
+            else -> return
+        }
+        d.show()
+    }
+
+    private fun openAppInfo() {
+        runCatching { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))) }
+            .onFailure { runCatching { startActivity(Intent(Settings.ACTION_SETTINGS)) } }
+    }
+
+    /** Halaman "Autostart" / daya latar belakang bawaan merek HP; bila tidak ada, info aplikasi. */
+    private fun openAutostart() {
+        prefs.autostartSeen = true
+        if (!Oem.openAutostart(this)) openAppInfo()
+        Toast.makeText(this, brandTip(), Toast.LENGTH_LONG).show()
     }
 
     private fun openAppNotificationSettings() {
         runCatching {
             startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                 .putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
-        }.onFailure {
-            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
-        }
+        }.onFailure { openAppInfo() }
     }
 
     @SuppressLint("BatteryLife")
     private fun askBattery() {
         if (batteryOk()) {
-            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+            openAppInfo()
             return
         }
         val i = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName"))
         runCatching { startActivity(i) }.onFailure {
-            startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+            runCatching { startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
+                .onFailure { openAppInfo() }
         }
     }
 
@@ -1379,5 +1433,6 @@ class MainActivity : AppCompatActivity() {
         private const val ISSUE_ACCESS = 1
         private const val ISSUE_BATTERY = 2
         private const val ISSUE_POST = 3
+        private const val ISSUE_AUTOSTART = 4
     }
 }

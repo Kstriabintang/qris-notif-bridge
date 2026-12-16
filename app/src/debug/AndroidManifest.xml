@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hanya ada di APK debug (uji emulator), tidak pernah ikut ke APK rilis. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <receiver android:name=".UjiReceiver" android:exported="true" />
+    </application>
+</manifest>

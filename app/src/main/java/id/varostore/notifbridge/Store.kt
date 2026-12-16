@@ -40,11 +40,14 @@ object Store {
     private fun sp(ctx: Context) = ctx.applicationContext.getSharedPreferences("store", Context.MODE_PRIVATE)
 
     // ── antrean ──────────────────────────────────────────────────────────
-    fun enqueue(ctx: Context, title: String, text: String, pkg: String, posted: Long): Pending = synchronized(lock) {
+    /** null bila notifikasi yang sama (aplikasi, isi, dan waktu muncul) sudah ada di antrean. */
+    fun enqueue(ctx: Context, title: String, text: String, pkg: String, posted: Long): Pending? = synchronized(lock) {
         val now = System.currentTimeMillis()
         val p = Pending(UUID.randomUUID().toString(), title, text, pkg, now,
             posted = if (posted in 1..now) posted else now)
-        writeQueue(ctx, readQueue(ctx) + p)
+        val q = readQueue(ctx)
+        if (q.any { it.pkg == pkg && it.posted == p.posted && it.text == text }) return@synchronized null
+        writeQueue(ctx, q + p)
         p
     }
 

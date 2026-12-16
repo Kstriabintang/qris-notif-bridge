@@ -9,9 +9,11 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
-    <!-- Detak tepat waktu walau HP tidur (Doze / pengatur daya vivo). Android 12-13: otomatis
-         diizinkan; Android 14+: bila tidak diizinkan, aplikasi memakai alarm biasa. -->
-    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <!-- Detak tepat waktu walau HP tidur (Doze / pengatur daya vivo, OPPO). Android 12: otomatis
+         diizinkan. Android 13+: USE_EXACT_ALARM diberikan saat pemasangan; tanpa ini Android 14+
+         menolak alarm tepat waktu di HP yang baru dipasang. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <!-- Pembaruan otomatis dari GitHub Releases (lihat Updater.kt) -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />

@@ -2,6 +2,8 @@ package id.varostore.notifbridge
 
 import android.app.Notification
 import android.content.ComponentName
+import android.content.res.Resources
+import android.os.Build
 import android.os.Bundle
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
@@ -20,6 +22,28 @@ class NotifListener : NotificationListenerService() {
         // Sistem menyambung ulang pembaca notifikasi setelah proses dimatikan (mis. pengatur
         // daya vivo): hidupkan lagi layanan + jadwal detak tanpa harus membuka aplikasi.
         Heartbeat.nudge(this, "listener")
+        catchUp()
+    }
+
+    /**
+     * Pembayaran yang masuk selagi aplikasi dimatikan sistem (umum di Xiaomi, OPPO, vivo, Infinix,
+     * Huawei, dll): notifikasinya masih ada di HP, jadi dibaca saat tersambung lagi. Hanya yang
+     * lebih baru dari notifikasi terakhir yang sudah dibaca; server menolak kiriman yang sama.
+     */
+    private fun catchUp() {
+        val prefs = Prefs(this)
+        if (!prefs.enabled) return
+        val now = System.currentTimeMillis()
+        val since = prefs.lastPosted
+        if (since <= 0L || since > now) {      // baru diperbarui / jam HP pernah salah: mulai dari sekarang
+            prefs.lastPosted = now
+            return
+        }
+        val from = maxOf(since, now - CATCH_UP_MS)
+        runCatching { activeNotifications }.getOrNull().orEmpty()
+            .filter { it.packageName in prefs.packages && it.postTime > from }
+            .sortedBy { it.postTime }
+            .forEach { forward(prefs, it) }
     }
 
     override fun onListenerDisconnected() {
@@ -38,6 +62,12 @@ class NotifListener : NotificationListenerService() {
         if (pkg != packageName && !sbn.isOngoing) noteRecent(prefs, pkg)
         if (!prefs.enabled) return
         if (pkg == packageName || pkg !in prefs.packages) return
+        forward(prefs, sbn)
+    }
+
+    /** Baca isi notifikasi pembayaran lalu masukkan ke antrean kirim. */
+    private fun forward(prefs: Prefs, sbn: StatusBarNotification) {
+        val pkg = sbn.packageName
         val n = sbn.notification ?: return
         if (sbn.isOngoing || n.flags and Notification.FLAG_ONGOING_EVENT != 0) return
 
@@ -52,11 +82,16 @@ class NotifListener : NotificationListenerService() {
         if (text.isEmpty()) return
 
         if (isDuplicate(sbn.key + "|" + text)) return
+        if (isHidden(text)) Alerts.contentHidden(this, Prefs.appLabel(pkg))
 
         val posted = sbn.postTime
         worker.execute {
+            // Antrean disimpan DULU, baru ditandai sudah dibaca: bila proses dimatikan di antaranya,
+            // notifikasi dibaca ulang (salinannya dibuang), bukan hilang.
             val p = Store.enqueue(this, title, text, pkg, posted)
-            Store.upsertLog(this, LogEntry(p.id, p.ts, pkg, text.take(120), Store.QUEUED, "mengirim…"))
+            prefs.markRead(posted)
+            if (p == null) return@execute
+            Store.upsertLog(this, LogEntry(p.id, p.ts, pkg, text.take(120), Store.QUEUED, "sending…"))
             // Pengiriman di thread sendiri: saat jaringan lambat, notifikasi berikutnya
             // tetap langsung masuk antrean dan ikut terkirim oleh putaran yang sedang jalan.
             sender.execute { Sender.flush(this) }
@@ -73,6 +108,17 @@ class NotifListener : NotificationListenerService() {
             noted[pkg] = now
         }
         prefs.noteRecentApp(pkg)
+    }
+
+    /**
+     * Android 15+ mengganti isi notifikasi yang mirip kode OTP (mis. "Rp500" tanpa titik) dengan
+     * kalimat baku. Nominal asli DANA / ShopeePay ("Rp10.001") tidak terkena.
+     */
+    private fun isHidden(text: String): Boolean {
+        if (Build.VERSION.SDK_INT < 35) return false
+        val sys = Resources.getSystem()
+        val id = sys.getIdentifier("redacted_notification_message", "string", "android")
+        return id != 0 && runCatching { text.contains(sys.getString(id)) }.getOrDefault(false)
     }
 
     /** Abaikan notifikasi yang sama (key + teks) dalam 60 detik. */
@@ -94,6 +140,7 @@ class NotifListener : NotificationListenerService() {
 
     companion object {
         private const val DEDUP_MS = 60_000L
+        private const val CATCH_UP_MS = 24 * 60 * 60_000L
         @Volatile var connected = false
     }
 }

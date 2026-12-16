@@ -35,8 +35,13 @@ object Vault {
         return gen.generateKey()
     }
 
-    /** "iv:ciphertext" (Base64). */
-    fun encrypt(plain: String): String {
+    /** "iv:ciphertext" (Base64). Kunci yang rusak (bug Keystore di sebagian HP) dibuat ulang sekali. */
+    fun encrypt(plain: String): String = runCatching { seal(plain) }.getOrElse {
+        runCatching { KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.deleteEntry(ALIAS) }
+        seal(plain)
+    }
+
+    private fun seal(plain: String): String {
         val c = Cipher.getInstance(TRANSFORM)
         c.init(Cipher.ENCRYPT_MODE, key())
         val ct = c.doFinal(plain.toByteArray(Charsets.UTF_8))
@@ -44,7 +49,20 @@ object Vault {
     }
 
     /** null bila data rusak atau kunci sudah tidak ada (mis. data aplikasi dipulihkan di HP lain). */
-    fun decrypt(stored: String): String? = runCatching {
+    fun decrypt(stored: String): String? {
+        last?.let { if (it.first == stored) return it.second }
+        // Keystore sebagian HP sesekali menolak saat sibuk: tanpa diulang, HP terlihat "belum tersambung".
+        repeat(3) { i ->
+            open(stored)?.let { last = stored to it; return it }
+            if (i < 2) Thread.sleep(60)
+        }
+        return null
+    }
+
+    /** Hasil buka terakhir, hanya di memori: tidak perlu memanggil Keystore di tiap notifikasi. */
+    @Volatile private var last: Pair<String, String>? = null
+
+    private fun open(stored: String): String? = runCatching {
         val parts = stored.split(":", limit = 2)
         val c = Cipher.getInstance(TRANSFORM)
         c.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, Base64.decode(parts[0], Base64.NO_WRAP)))

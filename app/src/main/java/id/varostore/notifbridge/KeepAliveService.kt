@@ -42,12 +42,21 @@ class KeepAliveService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val prefs = Prefs(this)
+        val type = if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
+        // startForeground selalu lebih dulu: Android 8+ menutup paksa aplikasi yang layanannya
+        // berhenti sebelum memanggilnya. Android 12+ bisa menolaknya bila sistem menghidupkan
+        // ulang layanan dari latar belakang; jangan sampai aplikasi ikut mati.
+        val up = runCatching { ServiceCompat.startForeground(this, NOTIF_ID, buildNotification(), type) }.isSuccess
         if (!prefs.enabled || prefs.token.isEmpty()) {   // dimatikan / belum tersambung
+            ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
             stopSelf()
             return START_NOT_STICKY
         }
-        val type = if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
-        ServiceCompat.startForeground(this, NOTIF_ID, buildNotification(), type)
+        if (!up) {   // pembaca notifikasi tetap jalan; alarm detak berikutnya menghidupkan layanan lagi
+            Heartbeat.schedule(this)
+            stopSelf()
+            return START_NOT_STICKY
+        }
         running = true
         Heartbeat.schedule(this)
         exec.execute {

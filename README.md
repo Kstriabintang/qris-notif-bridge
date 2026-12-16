@@ -7,7 +7,7 @@ dalam hitungan detik, tanpa cek mutasi manual.
 
 | | |
 |---|---|
-| Android | 8.0 (API 26) ke atas |
+| Android | 7.0 (API 24) ke atas, semua merek |
 | Server | `https://qris.ksatriabintangsamudra.com` (dikunci di aplikasi) |
 | Sambungan | kode sambung sekali pakai, token per HP yang bisa dicabut |
 | Kode | terbuka: siapa pun bisa memeriksa bahwa aplikasi hanya mengirim notifikasi pembayaran |
@@ -44,12 +44,26 @@ Sidik jari sertifikat resmi (SHA-256):
 a6dccdcbe93cfebbc6c85642b34a44b38861495e143efe33b2fada118c3819c3
 ```
 
+### Izin di tiap HP
+
+Aplikasi menampilkan **satu** tombol untuk izin berikutnya yang perlu dibereskan, berurutan:
+
+1. **Akses notifikasi.** Android 13+ bisa menolaknya dengan tulisan *Restricted setting* karena
+   aplikasi dipasang dari luar Play Store. Buka info aplikasi → titik tiga di kanan atas →
+   **Izinkan setelan terbatas** (*Allow restricted settings*), lalu coba lagi.
+2. **Optimasi baterai** dimatikan untuk QRIS Notif.
+3. **Autostart** (Xiaomi, OPPO, realme, OnePlus, vivo, Huawei, Honor, Infinix, Tecno, itel, ASUS):
+   merek ini mematikan aplikasi latar belakang dengan aturan sendiri.
+
+Pembayaran yang masuk saat aplikasi sempat dimatikan sistem tetap dibaca begitu aplikasi hidup lagi.
+
 ## Sambungkan
 
 1. Minta kode sambung:
    - di aplikasi tekan **Minta kode di @varopay_bot** (bot langsung mengirim kode), atau
    - Telegram **@varopay_bot** → `/sambung`, atau
-   - Dashboard → **HP Pendamping** → **Buat kode sambung**.
+   - Dashboard → **HP Pendamping** → **Tambah HP** (bisa memilih beberapa QRIS sekaligus). Dua HP boleh
+     memantau QRIS yang sama sebagai cadangan; pembayaran tetap tercatat sekali.
 2. Di aplikasi, ketik kodenya (contoh `ABCD-EFGH`) → **Sambungkan**.
 3. Aplikasi menampilkan nama toko dan nama HP yang tersambung. HP muncul di daftar
    **Perangkat tersambung** di dashboard.

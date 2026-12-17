@@ -97,6 +97,8 @@ cek "alarm detak terpasang" "$([ "$(sh_ dumpsys alarm | grep -c "$P/.HeartbeatRe
 sleep 1; foto 5-aktif
 sh_ input keyevent 3 >/dev/null; sleep 1
 kirim 10001; cek "notifikasi terbaca" "$(sampai 20 '[ "$(antre 10.001)" -ge 1 ]')" "$(isi)"
+kirim 70007 promo; kirim 80008 transfer; sleep 4
+cek "promo dan transfer pribadi dilewati" "$([ "$(antre 70.007)" = 0 ] && [ "$(antre 80.008)" = 0 ] && echo 1 || echo 0)" "$(isi)"
 kirim 15005 shopee; cek "notifikasi gaya ShopeePay terbaca" "$(sampai 20 '[ "$(antre 15.005)" -ge 1 ]')" "$(isi)"
 
 echo "-- proses dimatikan paksa (seperti pengatur daya Xiaomi / OPPO / vivo)"
@@ -128,6 +130,8 @@ cek "layanan hidup setelah HP menyala" "$(sampai 40 '[ "$(fgs)" -ge 1 ]')"
 T=""; for _ in 1 2 3 4 5 6 7 8; do T=$(keadaan); echo "$T" | grep -q '"queue":4' && break; sleep 3; done
 cek "tidak ada yang hilang atau dobel (4 notifikasi, 4 antrean)" "$(echo "$T" | grep -c '"queue":4')" "$T"
 echo "::notice::API $SDK isi antrean: $(isi)"
+kirim 90009 lain; R=$(sampai 20 '[ "$(antre 90.009)" -ge 1 ]'); T=$(keadaan)
+cek "merchant lain tidak ditampilkan di aplikasi" "$([ "$R" = 1 ] && echo "$T" | grep -q '"log":4' && echo 1 || echo 0)" "$T"
 if [ "$SDK" -ge 35 ]; then
   echo "-- Android 15+: isi notifikasi mirip OTP disembunyikan sistem"
   kirim 50005 otp; sleep 6; echo "::notice::API $SDK mirip OTP: $(isi | tail -c 160)"

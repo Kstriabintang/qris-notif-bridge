@@ -84,8 +84,13 @@ layarnya terkunci masuk mode tidur Android (Doze), lalu notifikasi DANA ditahan 
 |---|---|
 | **Beranda** | Satu tombol besar **AKTIF / MATI** (ketuk untuk mulai, ketuk dua kali untuk berhenti), uang masuk hari ini, 5 transaksi terbaru. Bila ada yang perlu diizinkan, muncul **satu** tombol untuk membereskannya. |
 | **Transaksi** | Uang masuk / Tagihan, Hari ini / 7 hari / 30 hari. Ketuk baris untuk melihat kode dan keterangan. |
-| **Notifikasi** | Notifikasi pembayaran yang ditangkap HP ini: terkirim, antre, atau gagal. |
+| **Notifikasi** | Uang masuk untuk merchant terdaftar yang ditangkap HP ini: terkirim, antre, atau gagal. |
 | **Setelan** | Daftar singkat dengan nilai di kanan: akses, baterai, suara, aplikasi dipantau, tes, versi, putuskan HP. |
+
+**Hanya merchant terdaftar.** Yang diteruskan hanya kalimat uang masuk atas nama merchant yang ada di
+QRIS HP ini. Promo, hadiah, chat, dan transfer pribadi dari aplikasi e-wallet yang sama tidak dikirim,
+tidak disimpan, dan tidak ditampilkan. Daftar merchant datang dari server, jadi merchant baru langsung
+berlaku tanpa memperbarui aplikasi.
 
 **Multi merchant.** Tiap HP tersambung ke satu QRIS (dipilih saat meminta kode di bot). HP hanya
 melihat transaksi QRIS-nya sendiri. Bila beberapa merchant berbagi QRIS itu, tiap baris diberi

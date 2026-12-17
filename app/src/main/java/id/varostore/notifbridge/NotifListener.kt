@@ -81,8 +81,10 @@ class NotifListener : NotificationListenerService() {
             .joinToString(" ")
         if (text.isEmpty()) return
 
-        if (isDuplicate(sbn.key + "|" + text)) return
         if (isHidden(text)) Alerts.contentHidden(this, Prefs.appLabel(pkg))
+        val verdict = MerchantRule.check(prefs.rules, pkg, title, text)
+        if (verdict == MerchantRule.Verdict.SKIP) return          // promo, chat, transfer pribadi
+        if (isDuplicate(sbn.key + "|" + text)) return
 
         val posted = sbn.postTime
         worker.execute {
@@ -91,7 +93,7 @@ class NotifListener : NotificationListenerService() {
             val p = Store.enqueue(this, title, text, pkg, posted)
             prefs.markRead(posted)
             if (p == null) return@execute
-            Store.upsertLog(this, LogEntry(p.id, p.ts, pkg, text.take(120), Store.QUEUED, "sending…"))
+            if (verdict == MerchantRule.Verdict.MERCHANT) Store.upsertLog(this, LogEntry(p.id, p.ts, pkg, text.take(120), Store.QUEUED, "sending…"))
             // Pengiriman di thread sendiri: saat jaringan lambat, notifikasi berikutnya
             // tetap langsung masuk antrean dan ikut terkirim oleh putaran yang sedang jalan.
             sender.execute { Sender.flush(this) }

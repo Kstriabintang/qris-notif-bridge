@@ -21,7 +21,7 @@ data class SendResult(
 )
 
 /** Jawaban detak: kode HTTP (-1 = tidak ada jaringan) + versi aplikasi terbaru di server. */
-data class Beat(val code: Int, val updateCode: Int = 0, val updateName: String = "")
+data class Beat(val code: Int, val updateCode: Int = 0, val updateName: String = "", val rules: String = "")
 
 /** Data menu Transaksi. code: HTTP, -1 = tidak ada jaringan. */
 data class FeedResult(val code: Int, val json: JSONObject? = null)
@@ -121,6 +121,7 @@ object Api {
                     if (resp.code == 200 && !ok) 500 else resp.code,
                     upd?.optInt("version_code") ?: 0,
                     upd?.optString("version_name").orEmpty(),
+                    js?.optJSONArray("rules")?.takeIf { it.length() > 0 }?.toString().orEmpty(),
                 )
             }
         } catch (e: Exception) {

@@ -16,7 +16,11 @@ public class KirimReceiver extends BroadcastReceiver {
         String rp = "Rp" + String.format(java.util.Locale.GERMANY, "%,d", nominal);   // 10001 -> Rp10.001
         // Bentuk kalimat sama dengan notifikasi DANA dan ShopeePay; nama dan saldo contoh
         String judul = "Pembayaran Masuk", isi = rp + " diterima di Toko Contoh, Konter.";
-        if ("otp".equals(i.getStringExtra("gaya"))) isi = "Rp" + nominal + " diterima di Toko Uji.";
+        if ("otp".equals(i.getStringExtra("gaya"))) isi = "Rp" + nominal + " diterima di Toko Contoh, Konter.";
+        // Bukan untuk merchant terdaftar: tidak boleh diteruskan
+        if ("promo".equals(i.getStringExtra("gaya"))) { judul = "Ini Voucher s.d. " + rp + " Untukmu"; isi = "Pakai sekarang! Cek di sini"; }
+        if ("transfer".equals(i.getStringExtra("gaya"))) { judul = "DANA"; isi = rp + " telah dikirim ke BUDI - ****0000"; }
+        if ("lain".equals(i.getStringExtra("gaya"))) isi = rp + " diterima di Warung Lain.";
         if ("shopee".equals(i.getStringExtra("gaya"))) {
             judul = "Dana Berhasil Dicairkan";
             isi = "Kamu telah menerima pencairan dana sebesar " + rp

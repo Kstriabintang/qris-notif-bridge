@@ -30,6 +30,7 @@ class UjiReceiver : BroadcastReceiver() {
             prefs.token = "uji"
             prefs.packages = setOf("id.varostore.uji")
             prefs.lastPosted = System.currentTimeMillis()
+            prefs.rules = ATURAN
             prefs.enabled = true
         }
         resultData = JSONObject()
@@ -38,7 +39,18 @@ class UjiReceiver : BroadcastReceiver() {
             .put("bound", NotifListener.connected)
             .put("exact", Heartbeat.canExact(ctx))
             .put("queue", Store.queue(ctx).size)
+            .put("log", Store.log(ctx).size)
             .put("isi", Store.queue(ctx).joinToString(" ## ") { it.title + ": " + it.text })
             .toString()
+    }
+
+    private companion object {
+        /** Bentuk yang sama dengan buatan server (qris_sdk/own/merchantrule.py), untuk merchant contoh. */
+        const val ATURAN = "[{\"packages\":[\"id.varostore.uji\"]," +
+            "\"strict\":\"(?is)rp\\\\.?\\\\s*\\\\d[\\\\d.,]*\\\\s+diterima\\\\s+di\\\\s+[^A-Za-z0-9]*(?:Toko[^A-Za-z0-9]+Contoh[^A-Za-z0-9]+Konter)(?=\\\\s*(?:[.!\\\\r\\\\n]|$))\"," +
+            "\"loose\":\"(?is)rp\\\\.?\\\\s*\\\\d[\\\\d.,]*\\\\s+diterima\\\\s+di\\\\s+\"}," +
+            "{\"packages\":[\"id.varostore.uji\"]," +
+            "\"strict\":\"(?is)pencairan\\\\s+dana\\\\s+sebesar\\\\s+rp\\\\.?\\\\s*\\\\d[\\\\d.,]*\\\\s+dari\\\\s+[^A-Za-z0-9]*(?:TOKO[^A-Za-z0-9]+CONTOH)(?=\\\\s*(?:[.!\\\\r\\\\n]|$))\"," +
+            "\"loose\":\"(?is)pencairan\\\\s+dana\\\\s+sebesar\\\\s+rp\"}]"
     }
 }

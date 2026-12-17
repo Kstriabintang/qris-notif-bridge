@@ -93,6 +93,11 @@ class Prefs(context: Context) {
         if (posted > lastPosted) sp.edit().putLong(KEY_LAST_POSTED, posted).commit()
     }
 
+    /** Aturan merchant terdaftar dari server (JSON, lihat [MerchantRule]). */
+    var rules: String
+        get() = sp.getString(KEY_RULES, "").orEmpty()
+        set(v) = sp.edit().putString(KEY_RULES, v).apply()
+
     /** Halaman "Autostart" bawaan merek HP sudah pernah dibuka dari aplikasi. */
     var autostartSeen: Boolean
         get() = sp.getBoolean(KEY_AUTOSTART, false)
@@ -145,7 +150,7 @@ class Prefs(context: Context) {
     fun unpair() {
         sp.edit()
             .remove(KEY_TOKEN_ENC).remove(KEY_TOKEN_PLAIN)
-            .remove(KEY_DEVICE).remove(KEY_MERCHANT).remove(KEY_FEED)
+            .remove(KEY_DEVICE).remove(KEY_MERCHANT).remove(KEY_FEED).remove(KEY_RULES)
             .putBoolean(KEY_REVOKED, false).putBoolean(KEY_ENABLED, false)
             .putLong(KEY_BEAT, 0L)
             .apply()
@@ -173,6 +178,7 @@ class Prefs(context: Context) {
         private const val KEY_BEAT = "last_beat"
         private const val KEY_NEXT_BEAT = "next_beat"
         private const val KEY_LAST_POSTED = "last_posted"
+        private const val KEY_RULES = "merchant_rules"
         private const val KEY_AUTOSTART = "autostart_seen"
         private const val KEY_PAY_ALERT = "pay_alert"
         private const val KEY_SOUND = "sound"

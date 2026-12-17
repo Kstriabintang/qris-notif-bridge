@@ -61,6 +61,11 @@ object Heartbeat {
         val beat = Api.heartbeat(prefs.serverUrl, prefs.token, info)
         if (beat.code == 200) {
             prefs.lastBeat = System.currentTimeMillis()
+            if (beat.rules.isNotEmpty() && beat.rules != prefs.rules) {
+                // Pertama kali: buang promo yang telanjur tercatat oleh versi lama
+                if (prefs.rules.isEmpty()) Store.clearLog(app)
+                prefs.rules = beat.rules
+            }
             // Server memberi tahu versi terbaru: kabari sekali per versi
             if (beat.updateCode > BuildConfig.VERSION_CODE) {
                 prefs.latestCode = beat.updateCode

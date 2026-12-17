@@ -22,7 +22,7 @@ android {
 
     defaultConfig {
         applicationId = "id.varostore.notifbridge"
-        minSdk = 24
+        minSdk = 28   // Android 9
         targetSdk = 34
         versionCode = buildNo
         versionName = "1.9.$buildNo"
@@ -38,7 +38,7 @@ android {
                 storePassword = signPass
                 keyAlias = System.getenv("SIGNING_KEY_ALIAS")?.ifBlank { null } ?: "varopay"
                 keyPassword = signPass
-                enableV1Signing = false   // minSdk 24: skema v2 + v3 sudah cukup
+                enableV1Signing = false   // skema v2 + v3 sudah cukup
                 enableV2Signing = true
                 enableV3Signing = true
             }

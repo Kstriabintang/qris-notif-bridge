@@ -7,7 +7,7 @@ dalam hitungan detik, tanpa cek mutasi manual.
 
 | | |
 |---|---|
-| Android | 7.0 (API 24) ke atas, semua merek |
+| Android | 9 (API 28) ke atas, semua merek |
 | Server | `https://qris.ksatriabintangsamudra.com` (dikunci di aplikasi) |
 | Sambungan | kode sambung sekali pakai, token per HP yang bisa dicabut |
 | Kode | terbuka: siapa pun bisa memeriksa bahwa aplikasi hanya mengirim notifikasi pembayaran |

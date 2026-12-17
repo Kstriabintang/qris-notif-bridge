@@ -6,7 +6,7 @@
 set -u
 P=id.varostore.notifbridge; U=id.varostore.uji; D=/data/data/$P/shared_prefs
 OUT=hasil; mkdir -p $OUT; GAGAL=0
-sh_() { adb shell "$@" 2>/dev/null | tr -d '\r'; }
+sh_() { timeout 60 adb shell "$@" 2>/dev/null | tr -d '\r'; }
 SDK=$(sh_ getprop ro.build.version.sdk)
 cek() { if [ "$2" = 1 ]; then echo "OK    $1"; else echo "GAGAL $1 ${3:-}"; GAGAL=$((GAGAL+1)); echo "::error::Android API $SDK: $1 ${3:-}"; fi; }
 sampai() { local n=$1; shift; for _ in $(seq "$n"); do if eval "$@"; then echo 1; return; fi; sleep 1; done; echo 0; }

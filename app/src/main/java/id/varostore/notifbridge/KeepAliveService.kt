@@ -2,8 +2,10 @@ package id.varostore.notifbridge
 
 import android.app.PendingIntent
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.net.ConnectivityManager
 import android.net.Network
@@ -24,10 +26,21 @@ class KeepAliveService : Service() {
     private val exec = Executors.newSingleThreadExecutor()
     private var netCb: ConnectivityManager.NetworkCallback? = null
 
+    /** Charger dicolok / dicabut: kabari server saat itu juga, jangan tunggu detak berikutnya. */
+    private val power = object : BroadcastReceiver() {
+        override fun onReceive(ctx: Context, intent: Intent) {
+            exec.execute { Heartbeat.send(applicationContext, "power") }
+        }
+    }
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
         super.onCreate()
+        ContextCompat.registerReceiver(this, power, IntentFilter().apply {
+            addAction(Intent.ACTION_POWER_CONNECTED)
+            addAction(Intent.ACTION_POWER_DISCONNECTED)
+        }, ContextCompat.RECEIVER_NOT_EXPORTED)
         val cm = getSystemService(ConnectivityManager::class.java) ?: return
         val cb = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
@@ -69,6 +82,7 @@ class KeepAliveService : Service() {
     override fun onDestroy() {
         running = false
         netCb?.let { cb -> runCatching { getSystemService(ConnectivityManager::class.java)?.unregisterNetworkCallback(cb) } }
+        runCatching { unregisterReceiver(power) }
         exec.shutdown()
         super.onDestroy()
     }

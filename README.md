@@ -7,7 +7,7 @@ dalam hitungan detik, tanpa cek mutasi manual.
 
 | | |
 |---|---|
-| Android | 7.0 (API 24) ke atas, semua merek |
+| Android | 9 (API 28) ke atas, semua merek |
 | Server | `https://qris.ksatriabintangsamudra.com` (dikunci di aplikasi) |
 | Sambungan | kode sambung sekali pakai, token per HP yang bisa dicabut |
 | Kode | terbuka: siapa pun bisa memeriksa bahwa aplikasi hanya mengirim notifikasi pembayaran |
@@ -56,6 +56,16 @@ Aplikasi menampilkan **satu** tombol untuk izin berikutnya yang perlu dibereskan
    merek ini mematikan aplikasi latar belakang dengan aturan sendiri.
 
 Pembayaran yang masuk saat aplikasi sempat dimatikan sistem tetap dibaca begitu aplikasi hidup lagi.
+
+### Supaya notifikasi DANA tidak telat
+
+Aplikasi ini hanya bisa meneruskan notifikasi yang **sudah muncul** di HP. HP yang tidak dicas dan
+layarnya terkunci masuk mode tidur Android (Doze), lalu notifikasi DANA ditahan sampai kuncinya dibuka.
+
+- **Biarkan HP toko selalu dicas.** HP yang dicas tidak masuk mode tidur itu.
+- Mulai v1.9 aplikasi memasang alarm jam tanpa suara tiap 10 menit, sehingga Android tidak masuk tidur
+  dalam walau charger dicabut. Tandanya ikon jam alarm di bilah status; baterai sedikit lebih boros.
+- Nyalakan **Autostart** dan izinkan aktivitas latar belakang untuk aplikasi DANA dan Shopee juga.
 
 ## Sambungkan
 

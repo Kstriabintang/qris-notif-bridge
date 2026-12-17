@@ -6,7 +6,7 @@
 set -u
 P=id.varostore.notifbridge; U=id.varostore.uji; D=/data/data/$P/shared_prefs
 OUT=hasil; mkdir -p $OUT; GAGAL=0
-sh_() { adb shell "$@" 2>/dev/null | tr -d '\r'; }
+sh_() { timeout 60 adb shell "$@" 2>/dev/null | tr -d '\r'; }
 SDK=$(sh_ getprop ro.build.version.sdk)
 cek() { if [ "$2" = 1 ]; then echo "OK    $1"; else echo "GAGAL $1 ${3:-}"; GAGAL=$((GAGAL+1)); echo "::error::Android API $SDK: $1 ${3:-}"; fi; }
 sampai() { local n=$1; shift; for _ in $(seq "$n"); do if eval "$@"; then echo 1; return; fi; sleep 1; done; echo 0; }
@@ -16,6 +16,12 @@ kirim() { sh_ am broadcast -f 32 -n $U/.KirimReceiver --ei nominal "$1" --es gay
 isi() { sh_ cat $D/store.xml | grep 'name="queue"' | sed 's/&quot;/"/g' | grep -oE '"(title|text)":"[^"]*"' | tr '\n' ' '; }
 keadaan() { sh_ am broadcast -f 32 -n $P/.UjiReceiver "$@" | grep -o '{"token.*}' | head -1; }
 fgs() { sh_ dumpsys activity services $P | grep -A40 KeepAliveService | grep -c "isForeground=true"; }
+dalam() { sh_ dumpsys deviceidle get deep | tail -1; }
+tidur() { # langkah demi langkah menuju tidur dalam, seperti HP terkunci di meja tanpa charger
+  sh_ dumpsys deviceidle enable all >/dev/null; sh_ input keyevent 223 >/dev/null; sh_ dumpsys battery unplug >/dev/null; sleep 3
+  local s="" _; for _ in $(seq 40); do [ "$(dalam)" != ACTIVE ] && break; sleep 1; done   # sebagian versi lambat mulai mengantuk
+  for _ in 1 2 3 4 5 6 7 8; do sh_ dumpsys deviceidle step deep >/dev/null; s="$s $(dalam)"; sleep 1; done; echo "$s"; }
+bangun() { sh_ dumpsys deviceidle unforce >/dev/null; sh_ dumpsys battery reset >/dev/null; sh_ input keyevent 224 >/dev/null; sh_ wm dismiss-keyguard >/dev/null; sleep 1; }
 foto() { adb exec-out screencap -p > "$OUT/api$SDK-$1.png" 2>/dev/null; }
 crash() { adb logcat -d 2>/dev/null | grep -A12 "FATAL EXCEPTION" | grep -A10 "Process: $P" | head -14; adb logcat -d 2>/dev/null | grep -A4 "ANR in $P" | head -6; }
 ketuk() { # ketuk tulisan di layar
@@ -54,6 +60,9 @@ done
 cek "APK rilis menanyakan versi ke server toko" "$R"
 foto 1-sambung; C=$(crash); cek "tanpa crash dan tidak macet" "$([ -z "$C" ] && echo 1 || echo 0)" "$C"
 adb uninstall $P >/dev/null 2>&1
+
+echo "-- tidur dalam tanpa aplikasi (pembanding)"
+S=$(tidur); bangun; cek "pembanding: HP tanpa aplikasi memang tidur dalam" "$(echo "$S" | grep -cw IDLE)" "$S"; echo "::notice::API $SDK tanpa aplikasi:$S"
 
 echo "-- APK debug"
 adb logcat -c
@@ -96,16 +105,27 @@ cek "pembayaran saat proses mati tetap terbaca" "$(sampai 90 '[ "$(antre 20.002)
 B=$(pid); cek "proses hidup lagi sendiri" "$([ -n "$B" ] && [ "$B" != "$A" ] && echo 1 || echo 0)" "$A -> $B"
 cek "layanan latar hidup lagi sendiri" "$(sampai 30 '[ "$(fgs)" -ge 1 ]')"
 
+echo "-- aplikasi menahan HP supaya tidak tidur dalam (notifikasi DANA tidak tertahan)"
+S=$(tidur); cek "HP tidak tidur dalam selama aplikasi aktif" "$([ -n "$S" ] && ! echo "$S" | grep -qw IDLE && echo 1 || echo 0)" "$S"; echo "::notice::API $SDK dengan aplikasi:$S"
+cek "alarm jam terpasang" "$([ "$(sh_ settings get system next_alarm_formatted | grep -c '[0-9]')" -ge 1 ] || [ "$(sh_ dumpsys alarm | grep -A3 -i 'next alarm clock' | grep -c '[0-9]')" -ge 1 ] && echo 1 || echo 0)"
+bangun
+
 echo "-- HP tidur (Doze)"
 sh_ input keyevent 223 >/dev/null; sh_ dumpsys battery unplug >/dev/null; sh_ dumpsys deviceidle force-idle >/dev/null; sleep 3
-kirim 30003; cek "notifikasi saat HP tidur terbaca" "$(sampai 30 '[ "$(antre 30.003)" -ge 1 ]')" "$(isi)"
+kirim 30003; R=$(sampai 30 '[ "$(antre 30.003)" -ge 1 ]'); X=""
+if [ "$R" = 0 ]; then   # bedakan: notifikasi uji tidak pernah muncul di HP, atau aplikasi tidak membacanya
+  X="muncul-di-HP=$(sh_ dumpsys notification --noredact | grep -c '30\.003') proses=$(pid) tidur=$(dalam) $(keadaan | grep -o '"fgs.*"exact":[a-z]*')"
+  kirim 30003; X="$X | kirim-ulang=$(sampai 40 '[ "$(antre 30.003)" -ge 1 ]') muncul=$(sh_ dumpsys notification --noredact | grep -c '30\.003') $(sh_ am broadcast -f 32 -n $U/.KirimReceiver --ei nominal 30003 --es gaya dana | tail -1)"
+  adb logcat -d 2>/dev/null | grep -iE "$U|BroadcastQueue|NotificationService|NotificationListeners" | tail -25 > "$OUT/api$SDK-tidur.txt"; X="$X | $(tail -4 "$OUT/api$SDK-tidur.txt" | cut -c20-170 | tr '\n' ';')"
+fi
+cek "notifikasi saat HP tidur terbaca" "$R" "$X"
 sh_ dumpsys deviceidle unforce >/dev/null; sh_ dumpsys battery reset >/dev/null; sh_ input keyevent 224 >/dev/null; sh_ wm dismiss-keyguard >/dev/null
 
 echo "-- HP menyala ulang"
 sh_ am kill $P; A=$(pid); [ -n "$A" ] && sh_ kill -9 "$A"
 sh_ am broadcast -a android.intent.action.BOOT_COMPLETED -p $P >/dev/null
 cek "layanan hidup setelah HP menyala" "$(sampai 40 '[ "$(fgs)" -ge 1 ]')"
-T=""; for _ in 1 2 3 4 5; do T=$(keadaan); [ -n "$T" ] && break; sleep 3; done
+T=""; for _ in 1 2 3 4 5 6 7 8; do T=$(keadaan); echo "$T" | grep -q '"queue":4' && break; sleep 3; done
 cek "tidak ada yang hilang atau dobel (4 notifikasi, 4 antrean)" "$(echo "$T" | grep -c '"queue":4')" "$T"
 echo "::notice::API $SDK isi antrean: $(isi)"
 if [ "$SDK" -ge 35 ]; then

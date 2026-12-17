@@ -5,6 +5,8 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.os.BatteryManager
 import android.os.Build
 import android.os.PowerManager
 import android.os.SystemClock
@@ -21,7 +23,8 @@ import kotlin.concurrent.thread
  *
  * Tiga jalur supaya detak tidak hilang saat HP tidur (Doze + pengatur daya vivo/Funtouch,
  * yang menunda alarm biasa berjam-jam walau notifikasi tetap lewat):
- *  1. Alarm TEPAT waktu (setExactAndAllowWhileIdle) bila diizinkan; selain itu alarm biasa.
+ *  1. Alarm JAM (setAlarmClock) bila diizinkan; selain itu alarm biasa. Lihat [schedule]: alarm
+ *     jam juga mencegah HP tidur dalam, yang menahan notifikasi DANA sampai layar dibuka.
  *  2. [nudge]: setiap kejadian yang pasti membangunkan aplikasi (notifikasi APA PUN masuk,
  *     internet tersambung, pembaca notifikasi disambung ulang) mengirim detak bila sudah
  *     lama, memasang lagi alarm yang hilang, dan menghidupkan lagi layanan yang dimatikan.
@@ -51,8 +54,10 @@ object Heartbeat {
             .put("bound", NotifListener.connected)        // pembaca notifikasi sedang tersambung
             .put("fgs", KeepAliveService.running)          // layanan latar hidup
             .put("exact", canExact(app))                   // alarm tepat waktu diizinkan
+            .put("doze", pm.isDeviceIdleMode)                // sedang tidur dalam: notifikasi DANA tertahan
             .put("phone_ts", System.currentTimeMillis())
             .put("reason", reason)
+        battery(app)?.let { (plugged, level) -> info.put("charging", plugged).put("battery", level) }
         val beat = Api.heartbeat(prefs.serverUrl, prefs.token, info)
         if (beat.code == 200) {
             prefs.lastBeat = System.currentTimeMillis()
@@ -72,19 +77,34 @@ object Heartbeat {
         return ctx.getSystemService(AlarmManager::class.java)?.canScheduleExactAlarms() == true
     }
 
+    /** Tercolok ke listrik atau tidak, dan isi baterai (persen). */
+    private fun battery(app: Context): Pair<Boolean, Int>? {
+        val i = runCatching { app.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED)) }.getOrNull() ?: return null
+        val scale = i.getIntExtra(BatteryManager.EXTRA_SCALE, 100).coerceAtLeast(1)
+        return (i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0) to (i.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) * 100 / scale)
+    }
+
+    /**
+     * Detak berikutnya, dipasang sebagai ALARM JAM seperti alarm bangun tidur.
+     *
+     * HP yang tidak dicas, diam, dan layarnya mati masuk tidur dalam (Doze). Aplikasi ini tetap
+     * jalan karena dikecualikan, tetapi DANA tidak: notifikasi uang masuknya baru muncul saat kunci
+     * layar dibuka, bisa lebih dari satu jam setelah pembeli membayar. Android tidak memulai tidur
+     * dalam selama ada alarm jam dalam waktu dekat (30 menit, 60 menit di Android lama), jadi alarm
+     * tiap 10 menit membuat HP tetap siaga. Tandanya: ikon jam alarm di bilah status. Tidak berbunyi.
+     */
     fun schedule(ctx: Context) {
         val app = ctx.applicationContext
         val am = app.getSystemService(AlarmManager::class.java) ?: return
-        val at = SystemClock.elapsedRealtime() + EVERY_MS
         val pi = pending(app)
-        val exact = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()
+        val at = System.currentTimeMillis() + EVERY_MS
+        val plain = { am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + EVERY_MS, pi) }
         try {
-            if (exact) am.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, pi)
-            else am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, pi)
+            if (canExact(app)) am.setAlarmClock(AlarmManager.AlarmClockInfo(at, openApp(app)), pi) else plain()
         } catch (e: SecurityException) {   // izin alarm tepat dicabut di tengah jalan
-            am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, pi)
+            plain()
         }
-        Prefs(app).nextBeat = System.currentTimeMillis() + EVERY_MS
+        Prefs(app).nextBeat = at
     }
 
     fun cancel(ctx: Context) {
@@ -121,6 +141,11 @@ object Heartbeat {
             }
         }
     }
+
+    /** Yang terbuka bila ikon alarm di HP diketuk. */
+    private fun openApp(ctx: Context): PendingIntent = PendingIntent.getActivity(
+        ctx, 8, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 
     private fun pending(ctx: Context): PendingIntent = PendingIntent.getBroadcast(
         ctx.applicationContext, 7, Intent(ctx.applicationContext, HeartbeatReceiver::class.java),

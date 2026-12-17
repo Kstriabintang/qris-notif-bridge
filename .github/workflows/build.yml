@@ -76,7 +76,7 @@ jobs:
       - name: Siapkan file
         run: |
           mkdir -p out
-          VER="1.8.${{ github.run_number }}"
+          VER="1.9.${{ github.run_number }}"
           echo "VER=$VER" >> "$GITHUB_ENV"
           if [ "$SIGNED" = "1" ]; then
             cp app/build/outputs/apk/release/app-release.apk "out/qris-notif-bridge-v$VER.apk"
@@ -100,10 +100,16 @@ jobs:
           body: |
             APK rilis dari commit ${{ github.sha }}.
 
+            **Baru di v1.9**
+            - HP yang terkunci dan tidak dicas tidak lagi masuk tidur dalam, sehingga notifikasi DANA
+              tidak tertahan sampai kunci layar dibuka. Tandanya ikon jam alarm di bilah status, tanpa suara.
+            - Melaporkan keadaan charger dan baterai, supaya pemilik toko diberi tahu bila HP tidak dicas.
+            - Minimal Android 9.
+
             Sudah memakai QRIS Notif v1.2 atau lebih baru? Tidak perlu unduh manual: buka aplikasinya,
             lalu tekan **Perbarui sekarang** pada lembar "Pembaruan tersedia".
 
-            Pemasangan baru: unduh **qris-notif-bridge.apk** di bawah, pasang di HP Android 7+, lalu
+            Pemasangan baru: unduh **qris-notif-bridge.apk** di bawah, pasang di HP Android 9+, lalu
             sambungkan dengan kode dari @varopay_bot (`/sambung`) atau Dashboard → HP Pendamping.
 
             Android 13+ menolak akses notifikasi ("Restricted setting")? Info aplikasi → titik tiga di

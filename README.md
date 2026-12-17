@@ -57,6 +57,16 @@ Aplikasi menampilkan **satu** tombol untuk izin berikutnya yang perlu dibereskan
 
 Pembayaran yang masuk saat aplikasi sempat dimatikan sistem tetap dibaca begitu aplikasi hidup lagi.
 
+### Supaya notifikasi DANA tidak telat
+
+Aplikasi ini hanya bisa meneruskan notifikasi yang **sudah muncul** di HP. HP yang tidak dicas dan
+layarnya terkunci masuk mode tidur Android (Doze), lalu notifikasi DANA ditahan sampai kuncinya dibuka.
+
+- **Biarkan HP toko selalu dicas.** HP yang dicas tidak masuk mode tidur itu.
+- Mulai v1.9 aplikasi memasang alarm jam tanpa suara tiap 10 menit, sehingga Android tidak masuk tidur
+  dalam walau charger dicabut. Tandanya ikon jam alarm di bilah status; baterai sedikit lebih boros.
+- Nyalakan **Autostart** dan izinkan aktivitas latar belakang untuk aplikasi DANA dan Shopee juga.
+
 ## Sambungkan
 
 1. Minta kode sambung:

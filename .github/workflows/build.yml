@@ -65,7 +65,7 @@ jobs:
           APK=app/build/outputs/apk/release/app-release.apk
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           "$BT/apksigner" verify --verbose --print-certs "$APK" | tee sig.txt
-          grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" sig.txt
+          grep -q "Verified using v3 scheme (APK Signature Scheme v3): true" sig.txt   # Android 9+ memakai v3
           CERT=$(grep -m1 "certificate SHA-256 digest" sig.txt | awk '{print $NF}')
           if [ "$CERT" != "$EXPECTED_CERT_SHA256" ]; then
             echo "::error::Sidik jari sertifikat tidak cocok: $CERT"; exit 1

@@ -7,6 +7,12 @@ import android.os.Build
 import android.os.Bundle
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.TextView
+import org.json.JSONArray
+import org.json.JSONObject
 import java.util.concurrent.Executors
 
 /** Menangkap notifikasi aplikasi pembayaran lalu meneruskannya ke server. */
@@ -72,18 +78,20 @@ class NotifListener : NotificationListenerService() {
         if (sbn.isOngoing || n.flags and Notification.FLAG_ONGOING_EVENT != 0) return
 
         val ex = n.extras ?: Bundle.EMPTY
-        val title = ex.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim().orEmpty()
-        // DANA sering menaruh pesan di BIG_TEXT dengan TEXT kosong -> gabungkan semua
-        val text = listOf(Notification.EXTRA_TEXT, Notification.EXTRA_BIG_TEXT, Notification.EXTRA_SUB_TEXT)
-            .mapNotNull { ex.getCharSequence(it)?.toString()?.trim() }
-            .filter { it.isNotEmpty() }
-            .distinct()
-            .joinToString(" ")
-        if (text.isEmpty()) return
+        val title = (ex.getCharSequence(Notification.EXTRA_TITLE) ?: ex.getCharSequence(Notification.EXTRA_TITLE_BIG))
+            ?.toString()?.let { clean(it) }?.trim().orEmpty()
+        val text = readText(n, ex)
+        if (text.isEmpty()) {
+            noteSkip(prefs, pkg, n, ex, "", "kosong")
+            return
+        }
 
         if (isHidden(text)) Alerts.contentHidden(this, Prefs.appLabel(pkg))
         val verdict = MerchantRule.check(prefs.rules, pkg, title, text)
-        if (verdict == MerchantRule.Verdict.SKIP) return          // promo, chat, transfer pribadi
+        if (verdict == MerchantRule.Verdict.SKIP) {                // promo, chat, transfer pribadi
+            if (RP.containsMatchIn("$title $text")) noteSkip(prefs, pkg, n, ex, text, "tidak cocok")
+            return
+        }
         if (isDuplicate(sbn.key + "|" + text)) return
 
         val posted = sbn.postTime
@@ -97,6 +105,71 @@ class NotifListener : NotificationListenerService() {
             // Pengiriman di thread sendiri: saat jaringan lambat, notifikasi berikutnya
             // tetap langsung masuk antrean dan ikut terkirim oleh putaran yang sedang jalan.
             sender.execute { Sender.flush(this) }
+        }
+    }
+
+    /**
+     * Semua teks yang bisa dibaca dari notifikasi. DANA 2.156 (Des 2026) tidak lagi diteruskan
+     * walau tampil normal ("Rp1.146 diterima di Varo Store, Konter."): teksnya tidak berada di
+     * TEXT/BIG_TEXT/SUB_TEXT. Maka dibaca juga baris InboxStyle, pesan MessagingStyle, info/ringkasan,
+     * ticker, dan terakhir teks yang benar-benar tampil di tampilan custom (RemoteViews).
+     * Baris dipisah "\n" supaya pola "nama merchant lalu akhir kalimat" tetap cocok.
+     */
+    private fun readText(n: Notification, ex: Bundle): String {
+        val parts = LinkedHashSet<String>()
+        fun add(cs: CharSequence?) {
+            val s = cs?.toString()?.let { clean(it) }?.trim()
+            if (!s.isNullOrEmpty()) parts += s
+        }
+        for (k in TEXT_KEYS) add(ex.getCharSequence(k))
+        ex.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)?.forEach { add(it) }
+        @Suppress("DEPRECATION")
+        val messages = runCatching { ex.getParcelableArray(Notification.EXTRA_MESSAGES) }.getOrNull()
+        messages?.forEach { m -> (m as? Bundle)?.let { b -> add(b.getCharSequence("text")) } }
+        add(n.tickerText)
+        if (parts.none { RP.containsMatchIn(it) }) remoteTexts(n).forEach { add(it) }
+        return parts.joinToString("\n")
+    }
+
+    /** Teks yang tampil di tampilan custom notifikasi (dibuat di thread utama, tempat callback ini jalan). */
+    @Suppress("DEPRECATION")
+    private fun remoteTexts(n: Notification): List<String> {
+        val out = ArrayList<String>()
+        for (rv in listOfNotNull(n.bigContentView, n.contentView, n.headsUpContentView)) {
+            runCatching { collect(rv.apply(applicationContext, FrameLayout(applicationContext)), out) }
+        }
+        return out
+    }
+
+    private fun collect(v: View, out: MutableList<String>) {
+        if (v is TextView) v.text?.toString()?.trim()?.takeIf { it.isNotEmpty() }?.let { out += it }
+        if (v is ViewGroup) for (i in 0 until v.childCount) collect(v.getChildAt(i), out)
+    }
+
+    /** Spasi khusus (no-break, narrow, zero-width) jadi spasi biasa: pola Java \s hanya kenal ASCII. */
+    private fun clean(s: String): String = s.replace(SPACES, " ").replace(ZERO_WIDTH, "")
+
+    /**
+     * Notifikasi aplikasi yang dipantau dibuang padahal tampak seperti uang masuk: catat ALASANNYA saja
+     * (nama kolom terisi, panjang teks, ada tampilan custom atau tidak) untuk dibawa detak ke server.
+     * Isi teks TIDAK disimpan atau dikirim.
+     */
+    @Suppress("DEPRECATION")
+    private fun noteSkip(prefs: Prefs, pkg: String, n: Notification, ex: Bundle, text: String, why: String) {
+        runCatching {
+            val keys = ex.keySet().filter { k ->
+                when (val v = runCatching { ex.get(k) }.getOrNull()) {
+                    is CharSequence -> v.isNotBlank()
+                    is Array<*> -> v.isNotEmpty()
+                    else -> false
+                }
+            }.sorted()
+            prefs.lastSkip = JSONObject()
+                .put("at", System.currentTimeMillis()).put("pkg", pkg).put("why", why)
+                .put("keys", JSONArray(keys)).put("len", text.length)
+                .put("custom", n.contentView != null || n.bigContentView != null)
+                .put("rp", RP.containsMatchIn(text)).put("terima", text.contains("diterima", ignoreCase = true))
+                .toString()
         }
     }
 
@@ -143,6 +216,11 @@ class NotifListener : NotificationListenerService() {
     companion object {
         private const val DEDUP_MS = 60_000L
         private const val CATCH_UP_MS = 24 * 60 * 60_000L
+        private val TEXT_KEYS = listOf(Notification.EXTRA_TEXT, Notification.EXTRA_BIG_TEXT,
+            Notification.EXTRA_SUB_TEXT, Notification.EXTRA_INFO_TEXT, Notification.EXTRA_SUMMARY_TEXT)
+        private val SPACES = Regex("[\\u00a0\\u2000-\\u200a\\u202f\\u205f\\u3000]")
+        private val ZERO_WIDTH = Regex("[\\u200b-\\u200d\\u2060\\ufeff]")
+        private val RP = Regex("(?i)rp\\W{0,3}\\d")
         @Volatile var connected = false
     }
 }

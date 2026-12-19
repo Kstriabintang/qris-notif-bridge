@@ -57,6 +57,7 @@ object Heartbeat {
             .put("doze", pm.isDeviceIdleMode)                // sedang tidur dalam: notifikasi DANA tertahan
             .put("phone_ts", System.currentTimeMillis())
             .put("reason", reason)
+            .put("skip", prefs.lastSkip)                     // notifikasi uang masuk terakhir yang dibuang (tanpa isi)
         battery(app)?.let { (plugged, level) -> info.put("charging", plugged).put("battery", level) }
         val beat = Api.heartbeat(prefs.serverUrl, prefs.token, info)
         if (beat.code == 200) {

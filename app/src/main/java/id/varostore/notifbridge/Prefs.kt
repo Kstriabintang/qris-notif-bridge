@@ -98,6 +98,11 @@ class Prefs(context: Context) {
         get() = sp.getString(KEY_RULES, "").orEmpty()
         set(v) = sp.edit().putString(KEY_RULES, v).apply()
 
+    /** Alasan notifikasi uang masuk terakhir yang dibuang (JSON tanpa isi teks), dibawa detak. */
+    var lastSkip: String
+        get() = sp.getString(KEY_LAST_SKIP, "").orEmpty()
+        set(v) = sp.edit().putString(KEY_LAST_SKIP, v).apply()
+
     /** Halaman "Autostart" bawaan merek HP sudah pernah dibuka dari aplikasi. */
     var autostartSeen: Boolean
         get() = sp.getBoolean(KEY_AUTOSTART, false)
@@ -190,6 +195,7 @@ class Prefs(context: Context) {
         private const val KEY_LATEST_NAME = "latest_name"
         private const val KEY_UPD_NOTIFIED = "update_notified"
         private const val KEY_UPD_CHECK = "update_checked"
+        private const val KEY_LAST_SKIP = "last_skip"
 
         /** Nama singkat aplikasi pembayaran untuk tampilan. */
         fun appLabel(pkg: String): String = DEFAULT_PACKAGES[pkg]?.substringBefore(" (") ?: pkg

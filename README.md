@@ -1,4 +1,27 @@
+<div align="center">
+
 # QRIS Notif · VaroPay
+
+**Pembayaran QRIS lunas otomatis dalam hitungan detik, tanpa cek mutasi manual.**
+
+[![Rilis terbaru](https://img.shields.io/github/v/release/Kstriabintang/qris-notif-bridge?label=rilis&color=7c3aed)](../../releases/latest)
+[![Build APK](https://github.com/Kstriabintang/qris-notif-bridge/actions/workflows/build.yml/badge.svg)](../../actions/workflows/build.yml)
+![Android 9+](https://img.shields.io/badge/Android-9%2B-3ddc84?logo=android&logoColor=white)
+![Kotlin](https://img.shields.io/badge/Kotlin-1.9-7f52ff?logo=kotlin&logoColor=white)
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/1-beranda.jpg" width="190" alt="Home: tombol ON dan uang masuk hari ini"><br><sub><b>Home</b> · status &amp; uang masuk hari ini</sub></td>
+    <td align="center"><img src="docs/screenshots/2-transaksi.jpg" width="190" alt="Activity: daftar uang masuk 7 hari"><br><sub><b>Activity</b> · uang masuk &amp; tagihan</sub></td>
+    <td align="center"><img src="docs/screenshots/3-log.jpg" width="190" alt="Log: notifikasi yang diteruskan ke server"><br><sub><b>Log</b> · yang diteruskan ke server</sub></td>
+    <td align="center"><img src="docs/screenshots/4-setelan.jpg" width="190" alt="Settings: izin, suara, aplikasi dipantau"><br><sub><b>Settings</b> · izin, suara, aplikasi dipantau</sub></td>
+  </tr>
+</table>
+
+<img src="docs/screenshots/5-notifikasi-lunas.jpg" width="380" alt="Notifikasi DANA diteruskan QRIS Notif lalu lunas di VaroPay Bot"><br>
+<sub>Uang masuk di DANA → diteruskan QRIS Notif → tagihan lunas dan kabar di bot Telegram, dalam hitungan detik</sub>
+
+</div>
 
 Aplikasi Android pendamping **VaroPay**. Aplikasi ini membaca notifikasi uang masuk dari
 DANA, GoPay, ShopeePay, dan OVO di HP toko, lalu meneruskannya ke server VaroPay lewat
@@ -11,6 +34,27 @@ dalam hitungan detik, tanpa cek mutasi manual.
 | Server | `https://qris.ksatriabintangsamudra.com` (dikunci di aplikasi) |
 | Sambungan | kode sambung sekali pakai, token per HP yang bisa dicabut |
 | Kode | terbuka: siapa pun bisa memeriksa bahwa aplikasi hanya mengirim notifikasi pembayaran |
+
+```mermaid
+flowchart LR
+    P([Pembeli scan QRIS]) --> W[DANA / GoPay / ShopeePay / OVO<br/>di HP toko]
+    W -- notifikasi uang masuk --> A[QRIS Notif]
+    A -- HTTPS + token HP --> S[(Server VaroPay)]
+    S -- cocokkan nominal + kode unik --> L[Tagihan LUNAS]
+    L --> B[Bot Telegram / webhook toko]
+```
+
+## Yang baru
+
+**v1.10.34** (20 Des 2026)
+- **DANA 2.156 kembali terbaca.** Sejak update DANA ini, notifikasi "Rp… diterima di …" tampil normal
+  tetapi tidak diteruskan. Aplikasi kini membaca semua bagian teks notifikasi (teks panjang, baris,
+  pesan, ringkasan, ticker, dan tampilan custom), bukan hanya teks utama.
+- Spasi khusus (no-break, zero-width) dirapikan sebelum dicocokkan.
+- Notifikasi yang tampak seperti uang masuk tetapi dilewati kini melapor **alasannya** ke server lewat
+  sinyal hidup (tanpa isi teks), supaya perubahan format e-wallet berikutnya cepat ketahuan.
+
+**v1.10** · hanya uang masuk untuk merchant terdaftar yang diteruskan; daftar merchant datang dari server.
 
 ---
 
@@ -82,10 +126,10 @@ layarnya terkunci masuk mode tidur Android (Doze), lalu notifikasi DANA ditahan 
 
 | Menu | Isi |
 |---|---|
-| **Beranda** | Satu tombol besar **AKTIF / MATI** (ketuk untuk mulai, ketuk dua kali untuk berhenti), uang masuk hari ini, 5 transaksi terbaru. Bila ada yang perlu diizinkan, muncul **satu** tombol untuk membereskannya. |
-| **Transaksi** | Uang masuk / Tagihan, Hari ini / 7 hari / 30 hari. Ketuk baris untuk melihat kode dan keterangan. |
-| **Notifikasi** | Uang masuk untuk merchant terdaftar yang ditangkap HP ini: terkirim, antre, atau gagal. |
-| **Setelan** | Daftar singkat dengan nilai di kanan: akses, baterai, suara, aplikasi dipantau, tes, versi, putuskan HP. |
+| **Home** (Beranda) | Satu tombol besar **AKTIF / MATI** (ketuk untuk mulai, ketuk dua kali untuk berhenti), uang masuk hari ini, 5 transaksi terbaru. Bila ada yang perlu diizinkan, muncul **satu** tombol untuk membereskannya. |
+| **Activity** (Transaksi) | Uang masuk / Tagihan, Hari ini / 7 hari / 30 hari. Ketuk baris untuk melihat kode dan keterangan. |
+| **Log** (Notifikasi) | Uang masuk untuk merchant terdaftar yang ditangkap HP ini: terkirim, antre, atau gagal. |
+| **Settings** (Setelan) | Daftar singkat dengan nilai di kanan: akses, baterai, suara, aplikasi dipantau, tes, versi, putuskan HP. |
 
 **Hanya merchant terdaftar.** Yang diteruskan hanya kalimat uang masuk atas nama merchant yang ada di
 QRIS HP ini. Promo, hadiah, chat, dan transfer pribadi dari aplikasi e-wallet yang sama tidak dikirim,
@@ -166,7 +210,8 @@ Notifikasi DANA/GoPay/ShopeePay/OVO
 ```
 POST /notif/pair        {"code","name","model","app_version"}  → {"ok","token","device","merchant"}
 POST /notif             {"title","text","package","posted_at","sent_at","attempt","app_version"}
-POST /notif/heartbeat   {"app_version","queue","battery_ok","listener","phone_ts","reason"}
+POST /notif/heartbeat   {"app_version","queue","battery_ok","listener","phone_ts","reason","skip"}
+                        skip = alasan notifikasi uang masuk terakhir yang dilewati (JSON tanpa isi teks)
 POST /notif/unpair      (putuskan HP ini)
 GET  /notif/feed?days=7 → {"today","period","pending","payments":[…],"invoices":[…]}
 GET  /notif/app/latest  (tanpa token) → {"version_code","version_name","url","sha256","size"}

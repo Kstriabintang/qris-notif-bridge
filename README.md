@@ -37,11 +37,11 @@ dalam hitungan detik, tanpa cek mutasi manual.
 
 ```mermaid
 flowchart LR
-    P([Pembeli scan QRIS]) --> W[DANA / GoPay / ShopeePay / OVO<br/>di HP toko]
-    W -- notifikasi uang masuk --> A[QRIS Notif]
-    A -- HTTPS + token HP --> S[(Server VaroPay)]
-    S -- cocokkan nominal + kode unik --> L[Tagihan LUNAS]
-    L --> B[Bot Telegram / webhook toko]
+    P["Pembeli scan QRIS"] --> W["E-wallet di HP toko"]
+    W -->|"notifikasi uang masuk"| A["QRIS Notif"]
+    A -->|"HTTPS + token HP"| S["Server VaroPay"]
+    S -->|"cocokkan nominal + kode unik"| L["Tagihan LUNAS"]
+    L --> B["Bot Telegram dan webhook toko"]
 ```
 
 ## Yang baru

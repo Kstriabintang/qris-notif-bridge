@@ -36,7 +36,7 @@ dalam hitungan detik, tanpa cek mutasi manual.
 | Kode | terbuka: siapa pun bisa memeriksa bahwa aplikasi hanya mengirim notifikasi pembayaran |
 
 ```mermaid
-flowchart LR
+flowchart TD
     P["Pembeli scan QRIS"] --> W["E-wallet di HP toko"]
     W -->|"notifikasi uang masuk"| A["QRIS Notif"]
     A -->|"HTTPS + token HP"| S["Server VaroPay"]
